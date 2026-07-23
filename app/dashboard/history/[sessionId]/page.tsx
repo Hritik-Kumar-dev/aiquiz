@@ -131,6 +131,11 @@ export default async function HistoryDetailPage({
 
       <SessionReview
         sessionId={quizSession.id}
+        subject={quizSession.subject}
+        topic={quizSession.topic}
+        difficulty={quizSession.difficulty}
+        date={formatFullDate(quizSession.createdAt)}
+        performance={performance}
         questions={parsedQuestions.data}
         answers={parsedAnswers.data}
         initialReview={initialReview.success ? initialReview.data : null}

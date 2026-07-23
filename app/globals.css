@@ -216,3 +216,320 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ─────────────────────────────────────────────
+   Print / PDF study sheet
+   All sheet-* classes are scoped to @media print
+   so they have zero impact on the screen layout.
+───────────────────────────────────────────── */
+@media print {
+  /* Hide the whole page, then selectively restore the sheet.
+     visibility:hidden is inherited — setting visibility:visible on a
+     descendant makes that subtree visible even though ancestors are hidden.
+     This is more reliable than display:none on body > * because it works
+     no matter how deeply nested #keen-study-sheet is in the React tree. */
+  body {
+    visibility: hidden;
+  }
+
+  #keen-study-sheet {
+    visibility: visible;
+    position: absolute;
+    inset: 0;
+    display: block !important;
+  }
+
+  /* Reset page */
+  @page {
+    size: A4;
+    margin: 16mm 18mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    box-sizing: border-box;
+  }
+
+  /* ── Typography base ── */
+  #keen-study-sheet {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 10pt;
+    line-height: 1.6;
+    color: #1a1a14;
+    background: #fff;
+    width: 100%;
+  }
+
+  /* ── Cover / header ── */
+  .sheet-header {
+    border-bottom: 2px solid #1a1a14;
+    padding-bottom: 12pt;
+    margin-bottom: 18pt;
+  }
+
+  .sheet-brand {
+    font-family: system-ui, sans-serif;
+    font-size: 7.5pt;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #666;
+    margin-bottom: 6pt;
+  }
+
+  .sheet-meta {
+    font-family: system-ui, sans-serif;
+    font-size: 8pt;
+    color: #666;
+    margin-bottom: 8pt;
+  }
+
+  .sheet-sep {
+    margin: 0 5pt;
+  }
+
+  .sheet-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 22pt;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #1a1a14;
+    margin: 0 0 14pt;
+  }
+
+  .sheet-score-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8pt;
+  }
+
+  .sheet-pill {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #ccc;
+    padding: 5pt 10pt;
+    min-width: 60pt;
+  }
+
+  .sheet-pill-label {
+    font-family: system-ui, sans-serif;
+    font-size: 7pt;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #888;
+    margin-bottom: 2pt;
+  }
+
+  .sheet-pill-value {
+    font-family: Georgia, serif;
+    font-size: 13pt;
+    font-weight: 700;
+    color: #1a1a14;
+    line-height: 1.2;
+  }
+
+  /* ── Sections ── */
+  .sheet-section {
+    margin-bottom: 20pt;
+  }
+
+  .sheet-section-title {
+    font-family: system-ui, sans-serif;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #888;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 4pt;
+    margin-bottom: 10pt;
+  }
+
+  .sheet-label {
+    font-family: system-ui, sans-serif;
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #888;
+    display: block;
+    margin-bottom: 4pt;
+  }
+
+  .sheet-body {
+    font-size: 10pt;
+    line-height: 1.65;
+    color: #1a1a14;
+    margin-bottom: 10pt;
+  }
+
+  .sheet-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16pt;
+    margin-top: 10pt;
+  }
+
+  .sheet-list {
+    margin: 0;
+    padding-left: 14pt;
+    font-size: 9.5pt;
+    line-height: 1.7;
+    color: #333;
+  }
+
+  /* ── Individual question ── */
+  .sheet-question {
+    break-inside: avoid;
+    border-top: 1px solid #ddd;
+    padding-top: 12pt;
+    margin-bottom: 14pt;
+  }
+
+  .sheet-q-header {
+    display: flex;
+    align-items: center;
+    gap: 8pt;
+    margin-bottom: 6pt;
+  }
+
+  .sheet-q-num {
+    font-family: system-ui, sans-serif;
+    font-size: 8pt;
+    color: #aaa;
+    font-variant-numeric: tabular-nums;
+    min-width: 18pt;
+  }
+
+  .sheet-badge {
+    font-family: system-ui, sans-serif;
+    font-size: 7pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    padding: 2pt 6pt;
+  }
+
+  .sheet-badge-correct {
+    background: #e8f5e2;
+    color: #2a5c1a;
+    border: 1px solid #b5d9a0;
+  }
+
+  .sheet-badge-incorrect {
+    background: #fde8e4;
+    color: #8b1a0e;
+    border: 1px solid #f4b8af;
+  }
+
+  .sheet-badge-skipped {
+    background: #f0f0ee;
+    color: #666;
+    border: 1px solid #ccc;
+  }
+
+  .sheet-concept {
+    font-family: system-ui, sans-serif;
+    font-size: 8pt;
+    color: #888;
+  }
+
+  .sheet-prompt {
+    font-size: 12pt;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #1a1a14;
+    margin-bottom: 10pt;
+  }
+
+  /* ── Options grid ── */
+  .sheet-options {
+    border-top: 1px solid #e0e0da;
+    margin-bottom: 10pt;
+  }
+
+  .sheet-option {
+    display: grid;
+    grid-template-columns: 16pt 1fr auto;
+    align-items: center;
+    gap: 6pt;
+    border-bottom: 1px solid #e8e8e4;
+    padding: 5pt 4pt;
+    font-size: 9pt;
+    color: #333;
+  }
+
+  .sheet-option-correct {
+    background: #f0f8ea;
+  }
+
+  .sheet-option-wrong {
+    background: #fdf2f0;
+  }
+
+  .sheet-option-id {
+    font-family: system-ui, sans-serif;
+    font-size: 8pt;
+    font-weight: 700;
+    color: #555;
+  }
+
+  .sheet-option-label {
+    line-height: 1.45;
+  }
+
+  .sheet-option-tag {
+    font-family: system-ui, sans-serif;
+    font-size: 7pt;
+    color: #888;
+    white-space: nowrap;
+  }
+
+  /* ── Explanation ── */
+  .sheet-explanation {
+    margin-bottom: 8pt;
+    font-size: 9.5pt;
+    line-height: 1.65;
+    color: #333;
+  }
+
+  /* ── AI per-question entry ── */
+  .sheet-ai-entry {
+    background: #fafaf8;
+    border-left: 3px solid #a8cc6a;
+    padding: 8pt 10pt;
+    font-size: 9.5pt;
+    line-height: 1.65;
+    color: #333;
+    margin-top: 6pt;
+  }
+
+  .sheet-steps {
+    margin: 6pt 0 6pt 16pt;
+    padding: 0;
+    font-size: 9pt;
+    line-height: 1.7;
+    color: #444;
+  }
+
+  .sheet-tip {
+    border-left: 2px solid #a8cc6a;
+    padding-left: 8pt;
+    margin-top: 6pt;
+    font-size: 9pt;
+    color: #555;
+    font-style: italic;
+  }
+
+  /* ── Footer ── */
+  .sheet-footer {
+    font-family: system-ui, sans-serif;
+    font-size: 7.5pt;
+    color: #aaa;
+    text-align: center;
+    border-top: 1px solid #ddd;
+    padding-top: 8pt;
+    margin-top: 20pt;
+  }
+}
