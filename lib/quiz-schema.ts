@@ -1,7 +1,20 @@
 import { z } from "zod"
 
 export const quizRequestSchema = z.object({
-  subject: z.enum(["Physics", "Biology", "Computer Science"]),
+  subject: z.enum([
+    "Physics",
+    "Chemistry",
+    "Biology",
+    "Mathematics",
+    "Computer Science",
+    "English",
+    "History",
+    "Geography",
+    "Economics",
+    "Political Science",
+    "Psychology",
+    "Sociology",
+  ]),
   topic: z.string().trim().min(2).max(120),
   difficulty: z.enum(["Foundation", "Balanced", "Challenge"]),
   questionCount: z

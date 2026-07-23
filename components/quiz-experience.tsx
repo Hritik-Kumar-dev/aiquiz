@@ -1,23 +1,22 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckIcon,
   CircleHelpIcon,
   RotateCcwIcon,
+  MousePointerClickIcon,
+  SparklesIcon,
+  ArrowDownIcon,
 } from "lucide-react"
 
 import { KeenMark } from "@/components/keen-mark"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { Combobox } from "@/components/ui/combobox"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
@@ -34,6 +33,8 @@ import {
   difficulties,
   getQuestions,
   getScore,
+  getTopicsForSubject,
+  filterTopics,
   subjects,
   type QuizConfig,
   type QuizQuestion,
@@ -68,15 +69,56 @@ type ExperienceState =
 
 const defaultConfig: QuizConfig = {
   subject: "Physics",
-  topic: "Forces and motion",
+  topic: "Forces and Motion",
   difficulty: "Balanced",
   questionCount: 10,
 }
 
 const subjectDescriptions: Record<Subject, string> = {
   Physics: "Build intuition through real-world problems.",
+  Chemistry: "Explore matter, reactions, and bonding.",
   Biology: "Connect systems from cells to ecosystems.",
+  Mathematics: "Sharpen logic and problem-solving skills.",
   "Computer Science": "Strengthen logic, data, and algorithms.",
+  English: "Master language, literature, and writing.",
+  History: "Understand the forces that shaped our world.",
+  Geography: "Explore physical and human landscapes.",
+  Economics: "Analyse markets, policy, and decision-making.",
+  "Political Science": "Study governance, power, and institutions.",
+  Psychology: "Discover how the mind works.",
+  Sociology: "Examine society, culture, and social change.",
+}
+
+function HintTooltip({ text }: { text: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent-foreground/80 animate-pulse-soft">
+      <MousePointerClickIcon className="size-3" aria-hidden="true" />
+      {text}
+    </span>
+  )
+}
+
+function StepGuideIndicator({
+  step,
+  active,
+  completed,
+}: {
+  step: number
+  active: boolean
+  completed: boolean
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold transition-all duration-300",
+        completed && "bg-accent text-accent-foreground scale-100",
+        active && "bg-foreground text-background scale-110 shadow-md",
+        !completed && !active && "bg-muted text-muted-foreground",
+      )}
+    >
+      {completed ? <CheckIcon className="size-3.5" /> : step}
+    </span>
+  )
 }
 
 function AppHeader({ onLogoClick }: { onLogoClick: () => void }) {
@@ -106,6 +148,28 @@ function SetupScreen({
   onConfigChange: (config: QuizConfig) => void
   onStart: () => void
 }) {
+  const [topicQuery, setTopicQuery] = useState(config.topic)
+  const availableTopics = getTopicsForSubject(config.subject)
+  const filteredTopics = filterTopics(availableTopics, topicQuery)
+  const showCustomTopicHint = topicQuery.trim().length > 0 && filteredTopics.length === 0
+
+  const completedSteps = useMemo(() => {
+    const steps = new Set<number>()
+    if (config.subject) steps.add(1)
+    if (config.topic.trim().length >= 2) steps.add(2)
+    if (config.difficulty) steps.add(3)
+    if (config.questionCount) steps.add(4)
+    return steps
+  }, [config])
+
+  const currentStep = !config.subject
+    ? 1
+    : config.topic.trim().length < 2
+      ? 2
+      : !config.difficulty
+        ? 3
+        : 4
+
   return (
     <main className="mx-auto w-full max-w-[90rem] flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
       <header className="grid gap-5 border-b border-foreground/15 pb-9 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -121,32 +185,53 @@ function SetupScreen({
             explanations, and revision plan.
           </p>
         </div>
-        <p className="text-sm text-muted-foreground">Takes about 30 seconds</p>
+        <div className="flex items-center gap-4">
+          <p className="text-sm text-muted-foreground">Takes about 30 seconds</p>
+          <HintTooltip text="Start from step 1" />
+        </div>
       </header>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
         <section className="animate-rise">
+          {/* Step Progress Indicator */}
+          <div className="mb-8 flex items-center gap-2">
+            {[1, 2, 3, 4].map((step) => (
+              <StepGuideIndicator
+                key={step}
+                step={step}
+                active={currentStep === step}
+                completed={completedSteps.has(step)}
+              />
+            ))}
+            <span className="ml-2 text-xs text-muted-foreground">
+              Step {currentStep} of 4
+            </span>
+          </div>
+
           <div className="grid gap-8 sm:grid-cols-2">
+            {/* Step 1: Subject */}
             <Field>
-              <div className="flex items-baseline gap-3">
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  01
-                </span>
+              <div className="flex items-center gap-3">
+                <StepGuideIndicator
+                  step={1}
+                  active={currentStep === 1}
+                  completed={completedSteps.has(1)}
+                />
                 <FieldLabel htmlFor="subject">Choose a subject</FieldLabel>
+                {currentStep === 1 && <HintTooltip text="Start here" />}
               </div>
               <Select
                 value={config.subject}
                 onValueChange={(value) => {
                   const subject = subjects.find((item) => item === value)
                   if (subject) {
+                    const newTopics = getTopicsForSubject(subject)
                     onConfigChange({
                       ...config,
                       subject,
-                      topic:
-                        subject === "Computer Science"
-                          ? "Core concepts"
-                          : `${subject} essentials`,
+                      topic: newTopics[0] ?? "Core concepts",
                     })
+                    setTopicQuery(newTopics[0] ?? "Core concepts")
                   }
                 }}
               >
@@ -171,33 +256,77 @@ function SetupScreen({
               </FieldDescription>
             </Field>
 
+            {/* Step 2: Topic */}
             <Field>
-              <div className="flex items-baseline gap-3">
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  02
-                </span>
+              <div className="flex items-center gap-3">
+                <StepGuideIndicator
+                  step={2}
+                  active={currentStep === 2}
+                  completed={completedSteps.has(2)}
+                />
                 <FieldLabel htmlFor="topic">Name the topic</FieldLabel>
+                {currentStep === 2 && <HintTooltip text="Pick or type your own" />}
               </div>
-              <Input
+              <Combobox
                 id="topic"
-                value={config.topic}
-                onChange={(event) =>
-                  onConfigChange({ ...config, topic: event.target.value })
-                }
-                placeholder="e.g. Forces and motion"
-                className="mt-2 h-12 rounded-none bg-card px-4"
+                value={topicQuery}
+                onValueChange={(value) => {
+                  setTopicQuery(value)
+                  onConfigChange({ ...config, topic: value })
+                }}
+                options={availableTopics}
+                placeholder="e.g. Forces and Motion"
+                allowCustom
+                className="mt-2"
               />
               <FieldDescription className="mt-2">
-                Be specific enough to keep the questions useful.
+                {showCustomTopicHint ? (
+                  <span className="flex items-center gap-1.5 text-accent-foreground/80">
+                    <SparklesIcon className="size-3" />
+                    Custom topic — Keen will generate questions for &quot;{config.topic}&quot;
+                  </span>
+                ) : (
+                  "Select from suggestions or type your own topic."
+                )}
               </FieldDescription>
+              {availableTopics.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {filteredTopics.slice(0, 8).map((topic) => (
+                    <button
+                      key={topic}
+                      type="button"
+                      onClick={() => {
+                        setTopicQuery(topic)
+                        onConfigChange({ ...config, topic })
+                      }}
+                      className={cn(
+                        "rounded-full border px-2.5 py-1 text-xs transition-colors",
+                        config.topic === topic
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground",
+                      )}
+                    >
+                      {topic}
+                    </button>
+                  ))}
+                  {filteredTopics.length > 8 && (
+                    <span className="flex items-center px-2 text-xs text-muted-foreground">
+                      +{filteredTopics.length - 8} more
+                    </span>
+                  )}
+                </div>
+              )}
             </Field>
           </div>
 
-          <div className="mt-10 border-t border-foreground/15 pt-8">
-            <div className="flex items-baseline gap-3">
-              <span className="text-xs tabular-nums text-muted-foreground">
-                03
-              </span>
+          {/* Step 3: Difficulty */}
+          <div className="mt-8 border-t border-foreground/15 pt-8">
+            <div className="flex items-center gap-3">
+              <StepGuideIndicator
+                step={3}
+                active={currentStep === 3}
+                completed={completedSteps.has(3)}
+              />
               <FieldLabel>Set the difficulty</FieldLabel>
             </div>
             <ToggleGroup
@@ -227,12 +356,15 @@ function SetupScreen({
             </ToggleGroup>
           </div>
 
-          <div className="mt-10 border-t border-foreground/15 pt-8">
+          {/* Step 4: Question Count */}
+          <div className="mt-8 border-t border-foreground/15 pt-8">
             <div className="flex items-center justify-between">
-              <div className="flex items-baseline gap-3">
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  04
-                </span>
+              <div className="flex items-center gap-3">
+                <StepGuideIndicator
+                  step={4}
+                  active={currentStep === 4}
+                  completed={completedSteps.has(4)}
+                />
                 <FieldLabel htmlFor="question-count">
                   Choose the length
                 </FieldLabel>
@@ -291,9 +423,17 @@ function SetupScreen({
             Generate quiz
             <ArrowRightIcon data-icon="inline-end" />
           </Button>
-          <p className="mt-3 text-xs leading-5 text-secondary-foreground/60">
-            If Gemini is unavailable, Keen uses the curated question set.
-          </p>
+          {config.topic.trim().length < 2 && (
+            <p className="mt-3 flex items-center gap-1.5 text-xs text-accent-foreground/80 animate-pulse-soft">
+              <ArrowDownIcon className="size-3" />
+              Enter a topic above to continue
+            </p>
+          )}
+          {config.topic.trim().length >= 2 && (
+            <p className="mt-3 text-xs leading-5 text-secondary-foreground/60">
+              If Gemini is unavailable, Keen uses the curated question set.
+            </p>
+          )}
         </aside>
       </div>
     </main>
@@ -328,7 +468,7 @@ function GeneratingScreen({ config }: { config: QuizConfig }) {
         </h1>
         <p className="mt-7 max-w-xl text-lg leading-8 text-muted-foreground">
           Keen is shaping a {config.difficulty.toLowerCase()}{" "}
-          {config.subject} session around “{config.topic}”.
+          {config.subject} session around &quot;{config.topic}&quot;.
         </p>
 
         <dl className="mt-10 grid max-w-2xl border-y border-foreground/15 sm:grid-cols-3">
@@ -535,8 +675,7 @@ function QuizScreen({
                 <span
                   className={cn(
                     "grid size-8 shrink-0 place-items-center border border-foreground/20 text-xs font-semibold transition-[background-color,color,border-color]",
-                    selected &&
-                      "border-foreground bg-foreground text-background",
+                    selected && "border-foreground bg-foreground text-background",
                   )}
                 >
                   {String.fromCharCode(65 + index)}

@@ -168,6 +168,12 @@
   .generation-step:nth-child(3) {
     animation-delay: 800ms;
   }
+  .guide-bounce {
+    animation: guide-bounce 1.5s ease-in-out infinite;
+  }
+  .guide-fade-in {
+    animation: guide-fade-in 600ms ease-out both;
+  }
 }
 
 @keyframes rise {
@@ -190,6 +196,16 @@
 @keyframes generation-step {
   0%, 100% { opacity: 0.38; }
   45% { opacity: 1; }
+}
+
+@keyframes guide-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes guide-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
