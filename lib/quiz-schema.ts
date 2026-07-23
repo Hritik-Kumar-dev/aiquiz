@@ -4,7 +4,14 @@ export const quizRequestSchema = z.object({
   subject: z.enum(["Physics", "Biology", "Computer Science"]),
   topic: z.string().trim().min(2).max(120),
   difficulty: z.enum(["Foundation", "Balanced", "Challenge"]),
-  questionCount: z.number().int().min(3).max(5),
+  questionCount: z
+    .number()
+    .int()
+    .min(5)
+    .max(30)
+    .refine((count) => count % 5 === 0, {
+      message: "Question count must increase in steps of five.",
+    }),
 })
 
 export const quizQuestionSchema = z.object({
@@ -25,5 +32,5 @@ export const quizQuestionSchema = z.object({
 
 export const quizGenerationResponseSchema = z.object({
   source: z.literal("gemini"),
-  questions: z.array(quizQuestionSchema).min(3).max(5),
+  questions: z.array(quizQuestionSchema).min(5).max(30),
 })

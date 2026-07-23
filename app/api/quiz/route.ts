@@ -6,15 +6,18 @@ import { auth } from "@/lib/auth"
 import { quizRequestSchema } from "@/lib/quiz-schema"
 
 const generatedQuizSchema = z.object({
-  questions: z.array(
-    z.object({
-      concept: z.string().min(1),
-      prompt: z.string().min(1),
-      optionLabels: z.array(z.string().min(1)).length(4),
-      correctOptionIndex: z.number().int().min(0).max(3),
-      explanation: z.string().min(1),
-    }),
-  ),
+  questions: z
+    .array(
+      z.object({
+        concept: z.string().min(1),
+        prompt: z.string().min(1),
+        optionLabels: z.array(z.string().min(1)).length(4),
+        correctOptionIndex: z.number().int().min(0).max(3),
+        explanation: z.string().min(1),
+      }),
+    )
+    .min(5)
+    .max(30),
 })
 
 const optionIds = ["a", "b", "c", "d"] as const
@@ -76,6 +79,7 @@ export async function POST(request: Request) {
   try {
     const result = await generateText({
       model: google(modelId),
+      maxOutputTokens: 20_000,
       output: Output.object({
         schema: generatedQuizSchema,
         name: "adaptive_quiz",
@@ -90,6 +94,7 @@ Topic or learning goal: ${config.topic}
 Requirements:
 - Four plausible answer options per question.
 - Vary recall, application, and reasoning.
+- Do not repeat questions or test the same fact twice.
 - Keep each prompt concise.
 - Make every explanation useful after a wrong answer.
 - Do not use markdown.`,

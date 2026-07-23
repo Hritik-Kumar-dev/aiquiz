@@ -8,7 +8,7 @@ Keen is an AI-assisted quiz app that creates focused practice sessions and turns
 - Curated offline question bank when Gemini is not configured
 - Email and password authentication with Better Auth
 - Protected dashboard with personal quiz history and progress summaries
-- Three subjects and adjustable difficulty
+- Three subjects, adjustable difficulty, and 5–30 question sessions
 - Accessible, one-question-at-a-time quiz flow
 - Score, explanations, and revision recommendations
 - Quiz-session persistence with Prisma and PostgreSQL

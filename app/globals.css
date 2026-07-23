@@ -135,6 +135,12 @@
       linear-gradient(to bottom, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px);
     background-size: 3rem 3rem;
   }
+  .auth-grid-dark {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 5.5%) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 5.5%) 1px, transparent 1px);
+    background-size: 3rem 3rem;
+  }
   .surface-shadow {
     box-shadow: var(--shadow-surface);
     transition-property: box-shadow, transform;

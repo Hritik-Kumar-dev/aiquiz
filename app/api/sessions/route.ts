@@ -6,9 +6,9 @@ import { quizQuestionSchema, quizRequestSchema } from "@/lib/quiz-schema"
 
 const saveSessionSchema = z.object({
   config: quizRequestSchema,
-  questions: z.array(quizQuestionSchema).min(3).max(5),
+  questions: z.array(quizQuestionSchema).min(5).max(30),
   answers: z.record(z.string(), z.string()),
-  score: z.number().int().min(0).max(5),
+  score: z.number().int().min(0).max(30),
   source: z.enum(["gemini", "demo"]),
 })
 

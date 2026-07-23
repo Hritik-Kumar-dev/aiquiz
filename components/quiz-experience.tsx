@@ -6,10 +6,8 @@ import {
   ArrowRightIcon,
   CheckIcon,
   CircleHelpIcon,
-  Clock3Icon,
   RotateCcwIcon,
   SparklesIcon,
-  TrendingUpIcon,
 } from "lucide-react"
 
 import { KeenMark } from "@/components/keen-mark"
@@ -31,7 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -53,6 +50,7 @@ type QuizSource = "gemini" | "demo"
 type ExperienceState =
   | { screen: "setup" }
   | { screen: "generating"; config: QuizConfig }
+  | { screen: "generation-error"; config: QuizConfig }
   | {
       screen: "quiz"
       config: QuizConfig
@@ -73,7 +71,7 @@ const defaultConfig: QuizConfig = {
   subject: "Physics",
   topic: "Forces and motion",
   difficulty: "Balanced",
-  questionCount: 5,
+  questionCount: 10,
 }
 
 const subjectDescriptions: Record<Subject, string> = {
@@ -247,9 +245,9 @@ function SetupScreen({
             <Slider
               id="question-count"
               value={[config.questionCount]}
-              min={3}
-              max={5}
-              step={1}
+              min={5}
+              max={30}
+              step={5}
               onValueChange={(value) => {
                 const questionCount = Array.isArray(value) ? value[0] : value
                 if (questionCount !== undefined) {
@@ -260,8 +258,8 @@ function SetupScreen({
               className="mt-4 py-2"
             />
             <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-              <span>3 · Quick check</span>
-              <span>5 · Focused practice</span>
+              <span>5 · Quick check</span>
+              <span>30 · Deep practice</span>
             </div>
           </div>
         </section>
@@ -348,6 +346,42 @@ function GeneratingScreen({ config }: { config: QuizConfig }) {
   )
 }
 
+function GenerationErrorScreen({
+  config,
+  onRetry,
+  onUseDemo,
+}: {
+  config: QuizConfig
+  onRetry: () => void
+  onUseDemo: () => void
+}) {
+  return (
+    <main className="mx-auto grid w-full max-w-[90rem] flex-1 place-items-center px-5 py-12 sm:px-8 lg:px-12">
+      <div className="w-full max-w-2xl border-y border-foreground/15 py-10 sm:py-14">
+        <p className="text-sm font-medium text-destructive">
+          Quiz generation paused
+        </p>
+        <h1 className="mt-3 font-heading text-5xl leading-[0.95] font-medium tracking-[-0.045em]">
+          Your {config.questionCount}-question setup is still here.
+        </h1>
+        <p className="mt-5 max-w-xl leading-7 text-muted-foreground">
+          Gemini did not return the complete quiz. Try the full session again,
+          or continue with the five-question curated set instead.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Button size="lg" onClick={onRetry}>
+            Try Gemini again
+            <ArrowRightIcon data-icon="inline-end" />
+          </Button>
+          <Button size="lg" variant="outline" onClick={onUseDemo}>
+            Use five-question demo
+          </Button>
+        </div>
+      </div>
+    </main>
+  )
+}
+
 function QuizScreen({
   state,
   onAnswer,
@@ -367,100 +401,110 @@ function QuizScreen({
   const isLast = state.currentIndex === state.questions.length - 1
 
   return (
-    <main className="mx-auto grid w-full max-w-[90rem] flex-1 lg:grid-cols-[17rem_minmax(0,1fr)]">
-      <aside className="border-b border-foreground/12 bg-secondary/25 px-5 py-6 sm:px-8 lg:border-r lg:border-b-0 lg:px-7 lg:py-10">
-        <div className="flex items-center justify-between lg:block">
+    <main className="mx-auto w-full max-w-[90rem] flex-1 px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
+      <header className="border-b border-foreground/15 pb-7">
+        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
-            <Badge variant="outline">{state.config.subject}</Badge>
-            <h2 className="mt-3 font-heading text-2xl font-medium tracking-[-0.03em]">
+            <p className="text-sm text-muted-foreground">
+              {state.config.subject} · {state.config.difficulty}
+            </p>
+            <h2 className="mt-2 font-heading text-3xl font-medium tracking-[-0.035em]">
               {state.config.topic}
             </h2>
           </div>
-          <div className="text-right lg:mt-8 lg:text-left">
-            <p className="text-xs font-medium text-muted-foreground">
-              Progress
-            </p>
+          <div className="sm:text-right">
+            <p className="text-xs text-muted-foreground">Question</p>
             <p className="mt-1 font-heading text-3xl font-medium tabular-nums">
               {state.currentIndex + 1}
-              <span className="text-base text-muted-foreground">/{state.questions.length}</span>
+              <span className="text-base text-muted-foreground">
+                {" "}
+                of {state.questions.length}
+              </span>
             </p>
           </div>
         </div>
-        <Separator className="my-6 hidden lg:block" />
-        <div className="hidden gap-4 text-sm lg:flex lg:flex-col">
-          <Meta icon={<Clock3Icon aria-hidden="true" />} text={`About ${state.questions.length} minutes`} />
-          <Meta icon={<TrendingUpIcon aria-hidden="true" />} text={`${state.config.difficulty} difficulty`} />
-          <Meta icon={<SparklesIcon aria-hidden="true" />} text={state.source === "gemini" ? "Generated by Gemini" : "Demo question bank"} />
+        <Progress value={progress} className="mt-6">
+          <ProgressLabel className="sr-only">
+            Question {state.currentIndex + 1}
+          </ProgressLabel>
+          <ProgressValue className="sr-only">
+            {(_, value) => `${Math.round(value ?? 0)}%`}
+          </ProgressValue>
+        </Progress>
+      </header>
+
+      <section
+        key={question.id}
+        className="animate-rise mx-auto w-full max-w-4xl py-10 sm:py-14"
+      >
+        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <CircleHelpIcon className="size-4" aria-hidden="true" />
+          <span>{question.concept}</span>
         </div>
-      </aside>
+        <h1 className="mt-5 max-w-[24ch] font-heading text-4xl leading-[1.08] font-medium tracking-[-0.04em] sm:text-5xl">
+          {question.prompt}
+        </h1>
 
-      <section className="flex items-center justify-center px-5 py-9 sm:px-10 lg:px-16 lg:py-14">
-        <div key={question.id} className="animate-rise w-full max-w-3xl">
-          <Progress value={progress}>
-            <ProgressLabel>Question {state.currentIndex + 1}</ProgressLabel>
-            <ProgressValue>
-              {(_, value) => `${Math.round(value ?? 0)}%`}
-            </ProgressValue>
-          </Progress>
-          <div className="mt-9">
-            <div className="mb-5 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <CircleHelpIcon aria-hidden="true" />
-              <span>{question.concept}</span>
-            </div>
-            <h1 className="text-balance font-heading text-3xl leading-tight font-medium tracking-[-0.035em] sm:text-4xl">
-              {question.prompt}
-            </h1>
-          </div>
+        <RadioGroup
+          value={selectedAnswer ?? ""}
+          onValueChange={(value) => {
+            if (value !== null) onAnswer(value)
+          }}
+          aria-label="Answer choices"
+          className="mt-10 gap-0 border-t border-foreground/15"
+        >
+          {question.options.map((option, index) => {
+            const selected = selectedAnswer === option.id
 
-          <RadioGroup
-            value={selectedAnswer ?? ""}
-            onValueChange={(value) => {
-              if (value !== null) onAnswer(value)
-            }}
-            aria-label="Answer choices"
-            className="mt-8 gap-3"
-          >
-            {question.options.map((option, index) => {
-              const selected = selectedAnswer === option.id
-              return (
-                <label
-                  key={option.id}
+            return (
+              <label
+                key={option.id}
+                className={cn(
+                  "group relative flex min-h-18 cursor-pointer items-center gap-4 border-b border-foreground/15 px-4 py-4 transition-[background-color] duration-150 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-accent before:opacity-0 before:transition-opacity hover:bg-muted/55",
+                  selected && "bg-secondary/55 before:opacity-100",
+                )}
+              >
+                <span
                   className={cn(
-                    "group flex min-h-16 cursor-pointer items-center gap-4 rounded-lg border bg-card px-4 py-3.5 transition-[border-color,background-color,box-shadow] hover:border-foreground/35 hover:shadow-[var(--shadow-surface)]",
-                    selected && "border-foreground bg-secondary/50 ring-1 ring-foreground",
+                    "grid size-8 shrink-0 place-items-center border border-foreground/20 text-xs font-semibold transition-[background-color,color,border-color]",
+                    selected &&
+                      "border-foreground bg-foreground text-background",
                   )}
                 >
-                  <span className={cn(
-                    "grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-background text-xs font-bold transition-colors",
-                    selected && "border-foreground bg-foreground text-background",
-                  )}>
-                    {String.fromCharCode(65 + index)}
-                  </span>
-                  <span className="flex-1 text-sm leading-6 font-medium sm:text-base">{option.label}</span>
-                  <RadioGroupItem value={option.id} aria-label={option.label} />
-                </label>
-              )
-            })}
-          </RadioGroup>
+                  {String.fromCharCode(65 + index)}
+                </span>
+                <span className="flex-1 text-base leading-6 font-medium">
+                  {option.label}
+                </span>
+                <RadioGroupItem value={option.id} aria-label={option.label} />
+              </label>
+            )
+          })}
+        </RadioGroup>
 
-          <div className="mt-9 flex items-center justify-between">
-            <Button variant="ghost" size="lg" onClick={onBack} disabled={state.currentIndex === 0}>
-              <ArrowLeftIcon data-icon="inline-start" />
-              Previous
-            </Button>
-            <Button size="lg" onClick={onNext} disabled={!selectedAnswer} className="h-11 px-5">
-              {isLast ? "Finish quiz" : "Next question"}
-              <ArrowRightIcon data-icon="inline-end" />
-            </Button>
-          </div>
+        <div className="mt-8 flex items-center justify-between">
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={onBack}
+            disabled={state.currentIndex === 0}
+          >
+            <ArrowLeftIcon data-icon="inline-start" />
+            Previous
+          </Button>
+          <Button
+            size="lg"
+            onClick={onNext}
+            disabled={!selectedAnswer}
+            className="h-11 px-5"
+          >
+            {isLast ? "Finish quiz" : "Next question"}
+            <ArrowRightIcon data-icon="inline-end" />
+          </Button>
         </div>
       </section>
     </main>
   )
-}
-
-function Meta({ icon, text }: { icon: React.ReactNode; text: string }) {
-  return <div className="flex items-center gap-3 text-muted-foreground">{icon}<span>{text}</span></div>
 }
 
 function ResultsScreen({
@@ -478,91 +522,136 @@ function ResultsScreen({
   const resultLabel = percentage >= 80 ? "Strong foundation" : percentage >= 60 ? "Good momentum" : "Useful starting point"
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-9 sm:px-8 sm:py-12 lg:px-12">
-      <section className="surface-shadow animate-rise grid overflow-hidden bg-card lg:grid-cols-[0.8fr_1.2fr]">
-        <div className="flex flex-col justify-between bg-secondary p-7 text-secondary-foreground sm:p-10">
-          <div>
-            <Badge className="bg-accent text-accent-foreground hover:bg-accent">Session complete</Badge>
-            <h1 className="mt-7 font-heading text-6xl leading-none font-medium tracking-[-0.055em] tabular-nums sm:text-7xl">
-              {score}<span className="text-2xl text-secondary-foreground/45">/{state.questions.length}</span>
-            </h1>
-            <p className="mt-4 text-lg font-semibold">{resultLabel}</p>
-            <p className="mt-2 max-w-sm text-sm leading-6 text-secondary-foreground/70">
-              You completed your {state.config.subject} check. Keen turned your
-              answers into a focused next step.
-            </p>
-          </div>
-          <div className="mt-10">
-            <div className="flex justify-between text-xs font-semibold">
-              <span>Mastery</span><span>{percentage}%</span>
+    <main className="animate-rise mx-auto w-full max-w-[90rem] flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
+      <header className="grid gap-10 border-b border-foreground/15 pb-12 lg:grid-cols-[0.7fr_1.3fr] lg:items-end">
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">
+            Session complete
+          </p>
+          <p className="mt-5 font-heading text-[clamp(5rem,11vw,10rem)] leading-[0.75] font-medium tracking-[-0.07em] tabular-nums">
+            {score}
+            <span className="text-[0.28em] text-muted-foreground">
+              /{state.questions.length}
+            </span>
+          </p>
+        </div>
+        <div>
+          <p className="text-sm text-muted-foreground">
+            {state.config.subject} · {state.config.topic}
+          </p>
+          <h1 className="mt-3 max-w-[16ch] font-heading text-5xl leading-[0.95] font-medium tracking-[-0.045em] sm:text-6xl">
+            {resultLabel}
+          </h1>
+          <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground">
+            Your answers have been turned into a focused revision list. Start
+            with the first gap, then return for a shorter follow-up session.
+          </p>
+          <div className="mt-7 flex items-center gap-4">
+            <div className="h-2 flex-1 bg-muted">
+              <div
+                className="h-full bg-accent"
+                style={{ width: `${percentage}%` }}
+              />
             </div>
-            <div className="mt-3 h-2 overflow-hidden bg-background/65">
-              <div className="h-full bg-foreground" style={{ width: `${percentage}%` }} />
-            </div>
+            <span className="text-sm font-semibold tabular-nums">
+              {percentage}%
+            </span>
           </div>
         </div>
+      </header>
 
-        <div className="p-7 sm:p-10">
-          <p className="text-sm font-medium text-muted-foreground">Your next move</p>
-          <h2 className="mt-2 font-heading text-4xl font-medium tracking-[-0.035em]">A sharper revision plan</h2>
-          <div className="mt-7 grid border-y border-foreground/15 sm:grid-cols-3">
-            <ResultMetric label="Focus area" value={missed[0]?.concept ?? "Raise the difficulty"} />
-            <ResultMetric label="Review" value={`${missed.length} concept${missed.length === 1 ? "" : "s"}`} bordered />
-            <ResultMetric label="Next session" value="5 minutes" />
-          </div>
-          <Separator className="my-7" />
-          <div className="flex flex-col gap-4">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 grid size-6 shrink-0 place-items-center bg-secondary text-secondary-foreground">
-                <CheckIcon aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-sm font-semibold">Review the concepts below</p>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Read each explanation, then retry with a shorter focused quiz.
-                </p>
-              </div>
-            </div>
-            {missed.length === 0 ? (
-              <Explanation text="Perfect run. Increase the difficulty next time to keep the challenge useful." />
-            ) : (
-              missed.map((question) => (
-                <Explanation key={question.id} title={question.concept} text={question.explanation} />
-              ))
-            )}
-          </div>
-          <Button size="lg" onClick={onRestart} className="mt-8 h-11">
+      <div className="grid gap-12 pt-12 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-16">
+        <aside>
+          <p className="text-sm font-medium text-muted-foreground">
+            Session summary
+          </p>
+          <dl className="mt-5 border-y border-foreground/15 py-2 text-sm">
+            <ResultDetail label="Difficulty" value={state.config.difficulty} />
+            <ResultDetail
+              label="Correct"
+              value={`${score} of ${state.questions.length}`}
+            />
+            <ResultDetail
+              label="To review"
+              value={`${missed.length} concept${missed.length === 1 ? "" : "s"}`}
+            />
+            <ResultDetail
+              label="Source"
+              value={state.source === "gemini" ? "Gemini" : "Curated set"}
+            />
+          </dl>
+          <Button size="lg" onClick={onRestart} className="mt-7 w-full">
             <RotateCcwIcon data-icon="inline-start" />
             Build another quiz
           </Button>
-        </div>
-      </section>
+        </aside>
+
+        <section>
+          <div>
+            <p className="text-sm font-medium text-muted-foreground">
+              Your next move
+            </p>
+            <h2 className="mt-2 font-heading text-4xl font-medium tracking-[-0.035em] sm:text-5xl">
+              Review these concepts
+            </h2>
+            <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">
+              Read the explanation, restate the idea in your own words, and
+              retry the topic while it is still fresh.
+            </p>
+          </div>
+
+          <div className="mt-8 border-t border-foreground/15">
+            {missed.length === 0 ? (
+              <div className="flex items-start gap-4 border-b border-foreground/15 py-7">
+                <span className="grid size-8 shrink-0 place-items-center bg-secondary text-secondary-foreground">
+                  <CheckIcon aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-semibold">No gaps in this session</h3>
+                  <p className="mt-2 max-w-2xl leading-7 text-muted-foreground">
+                    Increase the difficulty or move to a narrower topic next
+                    time so the practice stays useful.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              missed.map((question, index) => (
+                <article
+                  key={question.id}
+                  className="grid gap-4 border-b border-foreground/15 py-7 sm:grid-cols-[3rem_minmax(0,1fr)]"
+                >
+                  <span className="text-sm tabular-nums text-muted-foreground">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <h3 className="text-base font-semibold">
+                      {question.concept}
+                    </h3>
+                    <p className="mt-2 max-w-3xl leading-7 text-muted-foreground">
+                      {question.explanation}
+                    </p>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
     </main>
   )
 }
 
-function ResultMetric({
+function ResultDetail({
   label,
   value,
-  bordered = false,
 }: {
   label: string
   value: string
-  bordered?: boolean
 }) {
   return (
-    <div className={cn("py-4 sm:px-4", bordered && "border-y border-foreground/15 sm:border-x sm:border-y-0")}>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-sm font-semibold">{value}</p>
-    </div>
-  )
-}
-
-function Explanation({ title, text }: { title?: string; text: string }) {
-  return (
-    <div className="border-l-2 border-foreground/15 py-1 pl-4">
-      {title && <p className="text-sm font-semibold">{title}</p>}
-      <p className={cn("text-sm leading-6 text-muted-foreground", title && "mt-1.5")}>{text}</p>
+    <div className="flex items-center justify-between gap-4 py-2.5">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium">{value}</dd>
     </div>
   )
 }
@@ -602,15 +691,26 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
         source: "gemini",
       })
     } catch {
-      setState({
-        screen: "quiz",
-        config: normalizedConfig,
-        questions: getQuestions(normalizedConfig),
-        currentIndex: 0,
-        answers: {},
-        source: "demo",
-      })
+      setState({ screen: "generation-error", config: normalizedConfig })
     }
+  }
+
+  function startDemoQuiz(config: QuizConfig) {
+    const questions = getQuestions(config)
+    const demoConfig = {
+      ...config,
+      questionCount: questions.length,
+    }
+
+    setConfig(demoConfig)
+    setState({
+      screen: "quiz",
+      config: demoConfig,
+      questions,
+      currentIndex: 0,
+      answers: {},
+      source: "demo",
+    })
   }
 
   function answerQuestion(optionId: string) {
@@ -681,6 +781,13 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
         {!embedded && <AppHeader onLogoClick={returnToSetup} />}
         {state.screen === "setup" && <SetupScreen config={config} onConfigChange={setConfig} onStart={startQuiz} />}
         {state.screen === "generating" && <GeneratingScreen config={state.config} />}
+        {state.screen === "generation-error" && (
+          <GenerationErrorScreen
+            config={state.config}
+            onRetry={startQuiz}
+            onUseDemo={() => startDemoQuiz(state.config)}
+          />
+        )}
         {state.screen === "quiz" && <QuizScreen state={state} onAnswer={answerQuestion} onNext={goNext} onBack={goBack} />}
         {state.screen === "results" && <ResultsScreen state={state} onRestart={returnToSetup} />}
       </div>
