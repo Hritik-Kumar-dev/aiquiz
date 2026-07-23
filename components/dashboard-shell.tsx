@@ -8,7 +8,6 @@ import {
   LayoutDashboardIcon,
   LogOutIcon,
   PlusIcon,
-  SettingsIcon,
 } from "lucide-react"
 
 import { KeenMark } from "@/components/keen-mark"
@@ -77,12 +76,103 @@ export function DashboardShell({
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-border bg-card/75 px-4 py-5 backdrop-blur-sm lg:flex">
-        <Link href="/dashboard" className="px-2">
-          <KeenMark />
-        </Link>
+      <a
+        href="#main-content"
+        className="fixed top-3 left-3 z-50 -translate-y-20 bg-foreground px-4 py-2 text-sm font-medium text-background transition-transform focus:translate-y-0"
+      >
+        Skip to content
+      </a>
 
-        <nav className="mt-10 flex flex-col gap-1">
+      <header className="sticky top-0 z-40 border-b border-foreground/10 bg-background/95 backdrop-blur-md">
+        <div className="mx-auto flex h-18 max-w-[90rem] items-center gap-6 px-5 sm:px-8 lg:px-12">
+          <Link href="/dashboard" className="shrink-0">
+            <KeenMark />
+          </Link>
+
+          <nav
+            className="ml-4 hidden h-full items-center gap-7 md:flex"
+            aria-label="Dashboard"
+          >
+            {navigation.map((item) => {
+              const active = item.exact
+                ? pathname === item.href
+                : pathname.startsWith(item.href)
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex h-full items-center text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground",
+                    active &&
+                      "text-foreground after:absolute after:right-0 after:bottom-0 after:left-0 after:h-0.5 after:bg-foreground",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              )
+            })}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-2">
+            <Button
+              className="hidden sm:inline-flex"
+              render={<Link href="/dashboard/quiz" />}
+            >
+              New quiz
+              <PlusIcon data-icon="inline-end" />
+            </Button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<Button variant="outline" className="h-10 gap-2 px-2" />}
+              >
+                <Avatar size="sm" className="rounded-none">
+                  {user.image && <AvatarImage src={user.image} alt="" />}
+                  <AvatarFallback className="rounded-none bg-foreground text-background">
+                    {initials || "K"}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
+                  Account
+                </span>
+                <ChevronDownIcon data-icon="inline-end" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                className="w-64 p-0"
+              >
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="bg-muted/45 px-4 py-3.5">
+                    <span className="text-[0.7rem] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                      Signed in as
+                    </span>
+                    <span className="mt-2 block truncate text-sm font-semibold text-foreground">
+                      {user.name}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs font-normal">
+                      {user.email}
+                    </span>
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator className="m-0" />
+                <DropdownMenuGroup className="p-1">
+                  <DropdownMenuItem onClick={signOut}>
+                    <LogOutIcon />
+                    Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+
+        <nav
+          className="flex gap-1 overflow-x-auto border-t border-foreground/8 px-5 py-2 md:hidden"
+          aria-label="Dashboard mobile"
+        >
           {navigation.map((item) => {
             const active = item.exact
               ? pathname === item.href
@@ -90,100 +180,21 @@ export function DashboardShell({
             const Icon = item.icon
 
             return (
-              <Link
+              <Button
                 key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-                  active && "bg-foreground text-background hover:bg-foreground hover:text-background",
-                )}
+                size="sm"
+                variant={active ? "secondary" : "ghost"}
+                render={<Link href={item.href} />}
               >
-                <Icon aria-hidden="true" />
+                <Icon data-icon="inline-start" />
                 {item.label}
-              </Link>
+              </Button>
             )
           })}
         </nav>
+      </header>
 
-        <div className="mt-auto rounded-2xl border border-border bg-background/70 p-4">
-          <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
-            Daily nudge
-          </p>
-          <p className="mt-2 text-sm leading-6">
-            A five-question session is enough to keep momentum today.
-          </p>
-          <Button
-            size="sm"
-            className="mt-4 w-full"
-            render={<Link href="/dashboard/quiz" />}
-          >
-            Start a quiz
-            <PlusIcon data-icon="inline-end" />
-          </Button>
-        </div>
-      </aside>
-
-      <div className="lg:pl-64">
-        <header className="sticky top-0 flex h-17 items-center justify-between border-b border-border bg-background/90 px-5 backdrop-blur-sm sm:px-8 lg:px-10">
-          <div className="flex items-center gap-2 overflow-x-auto lg:hidden">
-            {navigation.map((item) => {
-              const active = item.exact
-                ? pathname === item.href
-                : pathname.startsWith(item.href)
-              return (
-                <Button
-                  key={item.href}
-                  size="sm"
-                  variant={active ? "secondary" : "ghost"}
-                  render={<Link href={item.href} />}
-                >
-                  {item.label}
-                </Button>
-              )
-            })}
-          </div>
-
-          <p className="hidden text-sm text-muted-foreground lg:block">
-            Focused practice, clearer progress.
-          </p>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button variant="ghost" className="h-10 rounded-full px-2" />}
-            >
-              <Avatar size="sm">
-                {user.image && <AvatarImage src={user.image} alt="" />}
-                <AvatarFallback>{initials || "K"}</AvatarFallback>
-              </Avatar>
-              <span className="hidden max-w-32 truncate text-sm sm:inline">
-                {user.name}
-              </span>
-              <ChevronDownIcon data-icon="inline-end" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>
-                  <span className="block truncate text-foreground">{user.name}</span>
-                  <span className="mt-0.5 block truncate font-normal">{user.email}</span>
-                </DropdownMenuLabel>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem disabled>
-                  <SettingsIcon />
-                  Account settings
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={signOut}>
-                  <LogOutIcon />
-                  Sign out
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </header>
-
-        <div className="min-h-[calc(100vh-68px)]">{children}</div>
-      </div>
+      <div id="main-content">{children}</div>
     </div>
   )
 }

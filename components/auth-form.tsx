@@ -8,14 +8,6 @@ import { AlertCircleIcon, ArrowRightIcon } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
   Field,
   FieldDescription,
   FieldError,
@@ -82,115 +74,115 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   }
 
   return (
-    <Card className="paper-shadow w-full max-w-md rounded-3xl [--card-spacing:--spacing(7)]">
-      <CardHeader>
-        <CardTitle className="font-heading text-3xl font-semibold tracking-[-0.04em]">
-          {isSignUp ? "Create your account" : "Welcome back"}
-        </CardTitle>
-        <CardDescription className="leading-6">
-          {isSignUp
-            ? "Start focused practice and keep every result in one place."
-            : "Sign in to continue your learning plan."}
-        </CardDescription>
-      </CardHeader>
+    <div className="w-full max-w-[27rem]">
+      <p className="text-sm font-medium text-muted-foreground">
+        {isSignUp ? "Your learning space starts here" : "Continue your practice"}
+      </p>
+      <h1 className="mt-3 font-heading text-5xl leading-[0.95] font-medium tracking-[-0.045em]">
+        {isSignUp ? "Create an account." : "Welcome back."}
+      </h1>
+      <p className="mt-5 max-w-sm text-base leading-7 text-muted-foreground">
+        {isSignUp
+          ? "Save your quizzes, follow your progress, and keep every revision plan close."
+          : "Sign in to return to your dashboard and recent sessions."}
+      </p>
 
-      <CardContent>
-        <form onSubmit={handleSubmit}>
-          <FieldGroup>
-            {isSignUp && (
-              <Field>
-                <FieldLabel htmlFor="name">Name</FieldLabel>
-                <Input
-                  id="name"
-                  name="name"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="Alex Morgan"
-                  required
-                  className="h-11 rounded-xl px-3.5"
-                />
-              </Field>
-            )}
-
+      <form
+        onSubmit={handleSubmit}
+        className="mt-9 border-t border-foreground/15 pt-8"
+      >
+        <FieldGroup>
+          {isSignUp && (
             <Field>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
+              <FieldLabel htmlFor="name">Name</FieldLabel>
               <Input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@example.com"
+                id="name"
+                name="name"
+                autoComplete="name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Alex Morgan"
                 required
-                className="h-11 rounded-xl px-3.5"
+                className="h-11 rounded-lg bg-card px-3.5"
               />
             </Field>
+          )}
 
-            <Field data-invalid={passwordIsInvalid}>
-              <FieldLabel htmlFor="password">Password</FieldLabel>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete={isSignUp ? "new-password" : "current-password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                aria-invalid={passwordIsInvalid}
-                required
-                minLength={10}
-                maxLength={128}
-                className="h-11 rounded-xl px-3.5"
-              />
-              {passwordIsInvalid ? (
-                <FieldError>Use at least 10 characters.</FieldError>
-              ) : (
-                isSignUp && (
-                  <FieldDescription>
-                    Use 10–128 characters. A longer unique phrase is best.
-                  </FieldDescription>
-                )
-              )}
-            </Field>
+          <Field>
+            <FieldLabel htmlFor="email">Email</FieldLabel>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              required
+              className="h-11 rounded-lg bg-card px-3.5"
+            />
+          </Field>
 
-            {error && (
-              <Alert variant="destructive">
-                <AlertCircleIcon aria-hidden="true" />
-                <AlertTitle>Couldn’t continue</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
+          <Field data-invalid={passwordIsInvalid}>
+            <FieldLabel htmlFor="password">Password</FieldLabel>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete={isSignUp ? "new-password" : "current-password"}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={passwordIsInvalid}
+              required
+              minLength={10}
+              maxLength={128}
+              className="h-11 rounded-lg bg-card px-3.5"
+            />
+            {passwordIsInvalid ? (
+              <FieldError>Use at least 10 characters.</FieldError>
+            ) : (
+              isSignUp && (
+                <FieldDescription>
+                  Use 10–128 characters. A longer unique phrase is best.
+                </FieldDescription>
+              )
             )}
+          </Field>
 
-            <Button
-              type="submit"
-              size="lg"
-              disabled={isPending}
-              className="h-11 rounded-xl"
-            >
-              {isPending && <Spinner data-icon="inline-start" />}
-              {isPending
-                ? "Please wait"
-                : isSignUp
-                  ? "Create account"
-                  : "Sign in"}
-              {!isPending && <ArrowRightIcon data-icon="inline-end" />}
-            </Button>
-          </FieldGroup>
-        </form>
-      </CardContent>
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircleIcon aria-hidden="true" />
+              <AlertTitle>Couldn&apos;t continue</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
-      <CardFooter className="justify-center">
-        <p className="text-sm text-muted-foreground">
-          {isSignUp ? "Already have an account?" : "New to Keen?"}{" "}
-          <Link
-            href={isSignUp ? "/sign-in" : "/sign-up"}
-            className="font-semibold text-foreground underline-offset-4 hover:underline"
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isPending}
+            className="mt-1 w-full"
           >
-            {isSignUp ? "Sign in" : "Create one"}
-          </Link>
-        </p>
-      </CardFooter>
-    </Card>
+            {isPending && <Spinner data-icon="inline-start" />}
+            {isPending
+              ? "Please wait"
+              : isSignUp
+                ? "Create account"
+                : "Sign in"}
+            {!isPending && <ArrowRightIcon data-icon="inline-end" />}
+          </Button>
+        </FieldGroup>
+      </form>
+
+      <p className="mt-7 text-sm text-muted-foreground">
+        {isSignUp ? "Already have an account?" : "New to Keen?"}{" "}
+        <Link
+          href={isSignUp ? "/sign-in" : "/sign-up"}
+          className="font-semibold text-foreground underline decoration-foreground/25 underline-offset-4 transition-[text-decoration-color] hover:decoration-foreground"
+        >
+          {isSignUp ? "Sign in" : "Create one"}
+        </Link>
+      </p>
+    </div>
   )
 }

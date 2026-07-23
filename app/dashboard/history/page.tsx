@@ -1,15 +1,8 @@
 import Link from "next/link"
 import { HistoryIcon, PlusIcon } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import {
   Empty,
   EmptyContent,
@@ -49,17 +42,17 @@ export default async function HistoryPage() {
   })
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
-      <div className="flex flex-col gap-8">
-        <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <main className="mx-auto w-full max-w-[90rem] px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
+      <div className="flex flex-col gap-10">
+        <section className="flex flex-col justify-between gap-5 border-b border-foreground/15 pb-10 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-bold tracking-[0.17em] text-muted-foreground uppercase">
-              Quiz archive
+            <p className="text-sm font-medium text-muted-foreground">
+              Your archive
             </p>
-            <h1 className="mt-2 font-heading text-4xl font-semibold tracking-[-0.045em]">
+            <h1 className="mt-3 font-heading text-5xl font-medium tracking-[-0.045em] sm:text-6xl">
               Learning history
             </h1>
-            <p className="mt-3 text-muted-foreground">
+            <p className="mt-4 max-w-xl leading-7 text-muted-foreground">
               Review your topics, difficulty, and scores over time.
             </p>
           </div>
@@ -69,16 +62,16 @@ export default async function HistoryPage() {
           </Button>
         </section>
 
-        <Card className="rounded-3xl [--card-spacing:--spacing(6)]">
-          <CardHeader>
-            <CardTitle>Completed sessions</CardTitle>
-            <CardDescription>
-              Showing your latest {Math.min(sessions.length, 50)} sessions.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+        <section>
+          <div className="mb-5 flex items-baseline justify-between gap-4">
+            <h2 className="text-lg font-semibold">Completed sessions</h2>
+            <p className="text-sm text-muted-foreground">
+              Latest {Math.min(sessions.length, 50)}
+            </p>
+          </div>
+          <div className="surface-shadow bg-card px-1 sm:px-4">
             {sessions.length === 0 ? (
-              <Empty className="min-h-80 border">
+              <Empty className="min-h-80 bg-transparent">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <HistoryIcon />
@@ -95,7 +88,7 @@ export default async function HistoryPage() {
                 </EmptyContent>
               </Empty>
             ) : (
-              <Table>
+              <Table className="tabular-nums">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Topic</TableHead>
@@ -108,8 +101,8 @@ export default async function HistoryPage() {
                 </TableHeader>
                 <TableBody>
                   {sessions.map((quiz) => (
-                    <TableRow key={quiz.id}>
-                      <TableCell className="max-w-72 truncate font-medium">
+                    <TableRow key={quiz.id} className="h-16">
+                      <TableCell className="max-w-72 truncate font-semibold">
                         {quiz.topic}
                       </TableCell>
                       <TableCell>{quiz.subject}</TableCell>
@@ -119,7 +112,9 @@ export default async function HistoryPage() {
                           {quiz.source === "gemini" ? "Gemini" : "Demo"}
                         </Badge>
                       </TableCell>
-                      <TableCell>{formatFullDate(quiz.createdAt)}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {formatFullDate(quiz.createdAt)}
+                      </TableCell>
                       <TableCell className="text-right font-semibold">
                         {quiz.score}/{quiz.questionCount}
                       </TableCell>
@@ -128,8 +123,8 @@ export default async function HistoryPage() {
                 </TableBody>
               </Table>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
     </main>
   )

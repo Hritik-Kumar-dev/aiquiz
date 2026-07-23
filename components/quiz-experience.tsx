@@ -4,13 +4,11 @@ import { useState } from "react"
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  BookOpenIcon,
   CheckIcon,
   CircleHelpIcon,
   Clock3Icon,
   RotateCcwIcon,
   SparklesIcon,
-  TargetIcon,
   TrendingUpIcon,
 } from "lucide-react"
 
@@ -20,7 +18,6 @@ import { Button } from "@/components/ui/button"
 import {
   Field,
   FieldDescription,
-  FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -113,50 +110,33 @@ function SetupScreen({
   onStart: () => void
 }) {
   return (
-    <main className="mx-auto grid w-full max-w-7xl flex-1 lg:grid-cols-[minmax(0,0.86fr)_minmax(460px,1.14fr)]">
-      <section className="flex flex-col justify-between border-b border-border/80 px-5 py-10 sm:px-8 sm:py-14 lg:border-r lg:border-b-0 lg:px-12 lg:py-16">
-        <div className="animate-rise max-w-xl">
-          <Badge className="mb-6 bg-accent text-accent-foreground hover:bg-accent">
-            <SparklesIcon data-icon="inline-start" />
-            Adaptive practice
-          </Badge>
-          <h1 className="font-heading text-5xl leading-[0.96] font-semibold tracking-[-0.055em] sm:text-6xl lg:text-7xl">
-            Learn what
-            <br />
-            matters <em className="font-normal text-muted-foreground">next.</em>
+    <main className="mx-auto w-full max-w-[90rem] flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
+      <header className="grid gap-5 border-b border-foreground/15 pb-9 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">
+            New practice session
+          </p>
+          <h1 className="mt-3 font-heading text-5xl font-medium tracking-[-0.045em] sm:text-6xl">
+            Build a focused quiz
           </h1>
-          <p className="mt-7 max-w-lg text-base leading-7 text-muted-foreground sm:text-lg">
-            Tell Keen what you’re working on. Get a focused quiz, clear
-            explanations, and a revision plan shaped around your answers.
+          <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">
+            Pick one topic and set the level. Keen will handle the questions,
+            explanations, and revision plan.
           </p>
         </div>
+        <p className="text-sm text-muted-foreground">Takes about 30 seconds</p>
+      </header>
 
-        <div className="mt-12 grid max-w-lg grid-cols-3 border-y border-border py-5">
-          <Stat label="Setup" value="Under 30 sec" />
-          <Stat label="Session" value={`~${Math.max(3, config.questionCount)} min`} bordered />
-          <Stat label="Result" value="Instant plan" padded />
-        </div>
-      </section>
-
-      <section className="flex items-center px-5 py-10 sm:px-8 lg:px-14 lg:py-16">
-        <div className="paper-shadow animate-rise w-full rounded-3xl border border-border bg-card p-5 sm:p-8">
-          <div className="mb-8 flex items-start justify-between gap-5">
-            <div>
-              <p className="text-xs font-bold tracking-[0.18em] text-muted-foreground uppercase">
-                New session
-              </p>
-              <h2 className="mt-2 font-heading text-3xl font-semibold tracking-[-0.035em]">
-                Shape your quiz
-              </h2>
-            </div>
-            <span className="grid size-11 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
-              <TargetIcon aria-hidden="true" />
-            </span>
-          </div>
-
-          <FieldGroup>
+      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
+        <section className="animate-rise">
+          <div className="grid gap-8 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="subject">Subject</FieldLabel>
+              <div className="flex items-baseline gap-3">
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  01
+                </span>
+                <FieldLabel htmlFor="subject">Choose a subject</FieldLabel>
+              </div>
               <Select
                 value={config.subject}
                 onValueChange={(value) => {
@@ -165,12 +145,18 @@ function SetupScreen({
                     onConfigChange({
                       ...config,
                       subject,
-                      topic: subject === "Computer Science" ? "Core concepts" : `${subject} essentials`,
+                      topic:
+                        subject === "Computer Science"
+                          ? "Core concepts"
+                          : `${subject} essentials`,
                     })
                   }
                 }}
               >
-                <SelectTrigger id="subject" className="h-11 w-full rounded-xl px-3.5">
+                <SelectTrigger
+                  id="subject"
+                  className="mt-2 h-12 w-full rounded-none bg-card px-4"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -183,109 +169,151 @@ function SetupScreen({
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              <FieldDescription>{subjectDescriptions[config.subject]}</FieldDescription>
+              <FieldDescription className="mt-2">
+                {subjectDescriptions[config.subject]}
+              </FieldDescription>
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="topic">Topic or learning goal</FieldLabel>
+              <div className="flex items-baseline gap-3">
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  02
+                </span>
+                <FieldLabel htmlFor="topic">Name the topic</FieldLabel>
+              </div>
               <Input
                 id="topic"
                 value={config.topic}
-                onChange={(event) => onConfigChange({ ...config, topic: event.target.value })}
+                onChange={(event) =>
+                  onConfigChange({ ...config, topic: event.target.value })
+                }
                 placeholder="e.g. Forces and motion"
-                className="h-11 rounded-xl px-3.5"
+                className="mt-2 h-12 rounded-none bg-card px-4"
               />
+              <FieldDescription className="mt-2">
+                Be specific enough to keep the questions useful.
+              </FieldDescription>
             </Field>
+          </div>
 
-            <Field>
-              <FieldLabel>Difficulty</FieldLabel>
-              <ToggleGroup
-                value={[config.difficulty]}
-                onValueChange={(value) => {
-                  const difficulty = difficulties.find((item) => item === value[0])
-                  if (difficulty) {
-                    onConfigChange({ ...config, difficulty })
-                  }
-                }}
-                variant="outline"
-                className="grid w-full grid-cols-3"
-              >
-                {difficulties.map((difficulty) => (
-                  <ToggleGroupItem
-                    key={difficulty}
-                    value={difficulty}
-                    aria-label={`${difficulty} difficulty`}
-                    className="h-10 rounded-xl data-pressed:border-foreground data-pressed:bg-foreground data-pressed:text-background"
-                  >
-                    {difficulty}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </Field>
+          <div className="mt-10 border-t border-foreground/15 pt-8">
+            <div className="flex items-baseline gap-3">
+              <span className="text-xs tabular-nums text-muted-foreground">
+                03
+              </span>
+              <FieldLabel>Set the difficulty</FieldLabel>
+            </div>
+            <ToggleGroup
+              value={[config.difficulty]}
+              onValueChange={(value) => {
+                const difficulty = difficulties.find(
+                  (item) => item === value[0],
+                )
+                if (difficulty) {
+                  onConfigChange({ ...config, difficulty })
+                }
+              }}
+              variant="outline"
+              spacing={0}
+              className="mt-3 grid w-full grid-cols-3"
+            >
+              {difficulties.map((difficulty) => (
+                <ToggleGroupItem
+                  key={difficulty}
+                  value={difficulty}
+                  aria-label={`${difficulty} difficulty`}
+                  className="h-12 rounded-none data-pressed:border-foreground data-pressed:bg-foreground data-pressed:text-background"
+                >
+                  {difficulty}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
 
-            <Field>
-              <div className="flex items-center justify-between">
-                <FieldLabel htmlFor="question-count">Questions</FieldLabel>
-                <span className="font-heading text-2xl font-semibold">{config.questionCount}</span>
+          <div className="mt-10 border-t border-foreground/15 pt-8">
+            <div className="flex items-center justify-between">
+              <div className="flex items-baseline gap-3">
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  04
+                </span>
+                <FieldLabel htmlFor="question-count">
+                  Choose the length
+                </FieldLabel>
               </div>
-              <Slider
-                id="question-count"
-                value={[config.questionCount]}
-                min={3}
-                max={5}
-                step={1}
-                onValueChange={(value) => {
-                  const questionCount = Array.isArray(value) ? value[0] : value
-                  if (questionCount !== undefined) {
-                    onConfigChange({ ...config, questionCount })
-                  }
-                }}
-                aria-label="Number of questions"
-                className="py-2"
-              />
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Quick check</span>
-                <span>Focused practice</span>
-              </div>
-            </Field>
-          </FieldGroup>
+              <span className="font-heading text-3xl font-medium tabular-nums">
+                {config.questionCount}
+              </span>
+            </div>
+            <Slider
+              id="question-count"
+              value={[config.questionCount]}
+              min={3}
+              max={5}
+              step={1}
+              onValueChange={(value) => {
+                const questionCount = Array.isArray(value) ? value[0] : value
+                if (questionCount !== undefined) {
+                  onConfigChange({ ...config, questionCount })
+                }
+              }}
+              aria-label="Number of questions"
+              className="mt-4 py-2"
+            />
+            <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+              <span>3 · Quick check</span>
+              <span>5 · Focused practice</span>
+            </div>
+          </div>
+        </section>
 
-          <Separator className="my-7" />
+        <aside className="animate-rise h-fit bg-secondary p-7 sm:p-8">
+          <p className="text-sm font-medium text-secondary-foreground/65">
+            Session summary
+          </p>
+          <h2 className="mt-5 font-heading text-3xl font-medium tracking-[-0.035em]">
+            {config.topic || "Your topic"}
+          </h2>
+          <dl className="mt-7 border-y border-secondary-foreground/20 py-2 text-sm">
+            <SummaryRow label="Subject" value={config.subject} />
+            <SummaryRow label="Level" value={config.difficulty} />
+            <SummaryRow
+              label="Length"
+              value={`${config.questionCount} questions`}
+            />
+            <SummaryRow
+              label="Time"
+              value={`about ${Math.max(3, config.questionCount)} min`}
+            />
+          </dl>
           <Button
             size="lg"
             onClick={onStart}
             disabled={config.topic.trim().length < 2}
-            className="h-12 w-full rounded-xl bg-foreground text-background hover:bg-foreground/85"
+            className="mt-7 h-12 w-full"
           >
-            Build my quiz
+            Generate quiz
             <ArrowRightIcon data-icon="inline-end" />
           </Button>
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            Uses Gemini when configured. No sign-up needed for the demo.
+          <p className="mt-3 text-xs leading-5 text-secondary-foreground/60">
+            If Gemini is unavailable, Keen uses the curated question set.
           </p>
-        </div>
-      </section>
+        </aside>
+      </div>
     </main>
   )
 }
 
-function Stat({
+function SummaryRow({
   label,
   value,
-  bordered = false,
-  padded = false,
 }: {
   label: string
   value: string
-  bordered?: boolean
-  padded?: boolean
 }) {
   return (
-    <div className={cn(bordered && "border-x border-border px-4", padded && "pl-4")}>
-      <p className="text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-        {label}
-      </p>
-      <p className="mt-1.5 text-sm font-semibold">{value}</p>
+    <div className="flex items-center justify-between gap-4 py-2.5">
+      <dt className="text-secondary-foreground/60">{label}</dt>
+      <dd className="text-right font-medium">{value}</dd>
     </div>
   )
 }
@@ -294,21 +322,21 @@ function GeneratingScreen({ config }: { config: QuizConfig }) {
   return (
     <main className="grid flex-1 place-items-center px-5 py-12">
       <div className="animate-rise w-full max-w-xl text-center">
-        <div className="paper-shadow relative mx-auto mb-8 grid size-24 place-items-center rounded-full border border-border bg-card">
-          <span className="absolute inset-2 animate-spin rounded-full border border-dashed border-ring" />
+        <div className="paper-shadow relative mx-auto mb-8 grid size-20 place-items-center bg-card">
+          <span className="absolute inset-2 animate-spin border border-dashed border-ring" />
           <SparklesIcon className="text-foreground" aria-hidden="true" />
         </div>
-        <p className="text-xs font-bold tracking-[0.18em] text-muted-foreground uppercase">
+        <p className="text-sm font-medium text-muted-foreground">
           Keen is thinking
         </p>
-        <h1 className="mt-3 font-heading text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">
+        <h1 className="mt-3 font-heading text-4xl font-medium tracking-[-0.04em] sm:text-5xl">
           Finding your best starting point.
         </h1>
         <p className="mx-auto mt-5 max-w-md leading-7 text-muted-foreground">
           Gemini is building a {config.difficulty.toLowerCase()} {config.subject} session
           around “{config.topic}”.
         </p>
-        <div className="mx-auto mt-10 flex max-w-sm items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left">
+        <div className="mx-auto mt-10 flex max-w-sm items-center gap-3 bg-card px-4 py-3 text-left shadow-[var(--shadow-surface)]">
           <Spinner className="text-muted-foreground" />
           <div className="flex-1">
             <div className="animate-pulse-soft h-2 w-3/4 rounded-full bg-muted" />
@@ -339,20 +367,20 @@ function QuizScreen({
   const isLast = state.currentIndex === state.questions.length - 1
 
   return (
-    <main className="mx-auto grid w-full max-w-7xl flex-1 lg:grid-cols-[280px_minmax(0,1fr)]">
-      <aside className="border-b border-border bg-card/55 px-5 py-6 sm:px-8 lg:border-r lg:border-b-0 lg:px-7 lg:py-10">
+    <main className="mx-auto grid w-full max-w-[90rem] flex-1 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <aside className="border-b border-foreground/12 bg-secondary/25 px-5 py-6 sm:px-8 lg:border-r lg:border-b-0 lg:px-7 lg:py-10">
         <div className="flex items-center justify-between lg:block">
           <div>
             <Badge variant="outline">{state.config.subject}</Badge>
-            <h2 className="mt-3 font-heading text-2xl font-semibold tracking-[-0.03em]">
+            <h2 className="mt-3 font-heading text-2xl font-medium tracking-[-0.03em]">
               {state.config.topic}
             </h2>
           </div>
           <div className="text-right lg:mt-8 lg:text-left">
-            <p className="text-xs font-bold tracking-[0.16em] text-muted-foreground uppercase">
+            <p className="text-xs font-medium text-muted-foreground">
               Progress
             </p>
-            <p className="mt-1 font-heading text-3xl font-semibold">
+            <p className="mt-1 font-heading text-3xl font-medium tabular-nums">
               {state.currentIndex + 1}
               <span className="text-base text-muted-foreground">/{state.questions.length}</span>
             </p>
@@ -379,7 +407,7 @@ function QuizScreen({
               <CircleHelpIcon aria-hidden="true" />
               <span>{question.concept}</span>
             </div>
-            <h1 className="text-balance font-heading text-3xl leading-tight font-semibold tracking-[-0.035em] sm:text-4xl">
+            <h1 className="text-balance font-heading text-3xl leading-tight font-medium tracking-[-0.035em] sm:text-4xl">
               {question.prompt}
             </h1>
           </div>
@@ -398,7 +426,7 @@ function QuizScreen({
                 <label
                   key={option.id}
                   className={cn(
-                    "group flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl border bg-card px-4 py-3.5 transition-[border-color,background-color,transform,box-shadow] hover:-translate-y-0.5 hover:border-foreground/35 hover:shadow-sm",
+                    "group flex min-h-16 cursor-pointer items-center gap-4 rounded-lg border bg-card px-4 py-3.5 transition-[border-color,background-color,box-shadow] hover:border-foreground/35 hover:shadow-[var(--shadow-surface)]",
                     selected && "border-foreground bg-secondary/50 ring-1 ring-foreground",
                   )}
                 >
@@ -420,7 +448,7 @@ function QuizScreen({
               <ArrowLeftIcon data-icon="inline-start" />
               Previous
             </Button>
-            <Button size="lg" onClick={onNext} disabled={!selectedAnswer} className="h-11 rounded-xl px-5">
+            <Button size="lg" onClick={onNext} disabled={!selectedAnswer} className="h-11 px-5">
               {isLast ? "Finish quiz" : "Next question"}
               <ArrowRightIcon data-icon="inline-end" />
             </Button>
@@ -451,41 +479,41 @@ function ResultsScreen({
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-9 sm:px-8 sm:py-12 lg:px-12">
-      <section className="paper-shadow animate-rise grid overflow-hidden rounded-3xl border border-border bg-card lg:grid-cols-[0.8fr_1.2fr]">
-        <div className="flex flex-col justify-between bg-foreground p-7 text-background sm:p-10">
+      <section className="surface-shadow animate-rise grid overflow-hidden bg-card lg:grid-cols-[0.8fr_1.2fr]">
+        <div className="flex flex-col justify-between bg-secondary p-7 text-secondary-foreground sm:p-10">
           <div>
             <Badge className="bg-accent text-accent-foreground hover:bg-accent">Session complete</Badge>
-            <h1 className="mt-7 font-heading text-5xl leading-none font-semibold tracking-[-0.055em] sm:text-6xl">
-              {score}<span className="text-2xl text-background/55">/{state.questions.length}</span>
+            <h1 className="mt-7 font-heading text-6xl leading-none font-medium tracking-[-0.055em] tabular-nums sm:text-7xl">
+              {score}<span className="text-2xl text-secondary-foreground/45">/{state.questions.length}</span>
             </h1>
             <p className="mt-4 text-lg font-semibold">{resultLabel}</p>
-            <p className="mt-2 max-w-sm text-sm leading-6 text-background/65">
+            <p className="mt-2 max-w-sm text-sm leading-6 text-secondary-foreground/70">
               You completed your {state.config.subject} check. Keen turned your
               answers into a focused next step.
             </p>
           </div>
           <div className="mt-10">
-            <div className="flex justify-between text-xs font-semibold tracking-[0.12em] uppercase">
+            <div className="flex justify-between text-xs font-semibold">
               <span>Mastery</span><span>{percentage}%</span>
             </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-background/15">
-              <div className="h-full rounded-full bg-accent" style={{ width: `${percentage}%` }} />
+            <div className="mt-3 h-2 overflow-hidden bg-background/65">
+              <div className="h-full bg-foreground" style={{ width: `${percentage}%` }} />
             </div>
           </div>
         </div>
 
         <div className="p-7 sm:p-10">
-          <p className="text-xs font-bold tracking-[0.18em] text-muted-foreground uppercase">Your next move</p>
-          <h2 className="mt-2 font-heading text-3xl font-semibold tracking-[-0.035em]">A sharper revision plan</h2>
-          <div className="mt-7 grid gap-3 sm:grid-cols-3">
-            <ResultMetric icon={<TargetIcon aria-hidden="true" />} label="Focus area" value={missed[0]?.concept ?? "Raise the difficulty"} />
-            <ResultMetric icon={<BookOpenIcon aria-hidden="true" />} label="Review" value={`${missed.length} concept${missed.length === 1 ? "" : "s"}`} />
-            <ResultMetric icon={<Clock3Icon aria-hidden="true" />} label="Next session" value="5 minutes" highlighted />
+          <p className="text-sm font-medium text-muted-foreground">Your next move</p>
+          <h2 className="mt-2 font-heading text-4xl font-medium tracking-[-0.035em]">A sharper revision plan</h2>
+          <div className="mt-7 grid border-y border-foreground/15 sm:grid-cols-3">
+            <ResultMetric label="Focus area" value={missed[0]?.concept ?? "Raise the difficulty"} />
+            <ResultMetric label="Review" value={`${missed.length} concept${missed.length === 1 ? "" : "s"}`} bordered />
+            <ResultMetric label="Next session" value="5 minutes" />
           </div>
           <Separator className="my-7" />
           <div className="flex flex-col gap-4">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-secondary-foreground">
+              <span className="mt-0.5 grid size-6 shrink-0 place-items-center bg-secondary text-secondary-foreground">
                 <CheckIcon aria-hidden="true" />
               </span>
               <div>
@@ -503,7 +531,7 @@ function ResultsScreen({
               ))
             )}
           </div>
-          <Button size="lg" onClick={onRestart} className="mt-8 h-11 rounded-xl">
+          <Button size="lg" onClick={onRestart} className="mt-8 h-11">
             <RotateCcwIcon data-icon="inline-start" />
             Build another quiz
           </Button>
@@ -514,20 +542,17 @@ function ResultsScreen({
 }
 
 function ResultMetric({
-  icon,
   label,
   value,
-  highlighted = false,
+  bordered = false,
 }: {
-  icon: React.ReactNode
   label: string
   value: string
-  highlighted?: boolean
+  bordered?: boolean
 }) {
   return (
-    <div className={cn("rounded-2xl border border-border bg-background/60 p-4", highlighted && "bg-secondary/45")}>
-      <span className="text-muted-foreground">{icon}</span>
-      <p className="mt-5 text-xs text-muted-foreground">{label}</p>
+    <div className={cn("py-4 sm:px-4", bordered && "border-y border-foreground/15 sm:border-x sm:border-y-0")}>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-sm font-semibold">{value}</p>
     </div>
   )
@@ -535,7 +560,7 @@ function ResultMetric({
 
 function Explanation({ title, text }: { title?: string; text: string }) {
   return (
-    <div className="rounded-2xl border border-border bg-background/60 p-4">
+    <div className="border-l-2 border-foreground/15 py-1 pl-4">
       {title && <p className="text-sm font-semibold">{title}</p>}
       <p className={cn("text-sm leading-6 text-muted-foreground", title && "mt-1.5")}>{text}</p>
     </div>
