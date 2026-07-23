@@ -1,0 +1,19 @@
+.gitignore
+  s_92f3d8b495773d::t_c767795826dddf 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "1979cffba0dece01855570f6456e2b0d223b610a",
+  "prompts": {},
+  "sessions": {
+    "s_92f3d8b495773d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019f8f57-5a6d-71c0-bd98-5f10f517a7c2",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Deepanshu Mishra <d4deepanshu723@gmail.com>"
+    }
+  }
+}
