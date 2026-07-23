@@ -20,3 +20,15 @@ export function getPrismaClient(): PrismaClient | null {
 
   return client
 }
+
+export function requirePrismaClient(): PrismaClient {
+  const prisma = getPrismaClient()
+
+  if (!prisma) {
+    throw new Error(
+      "Prisma could not start because DATABASE_URL is missing. Add a PostgreSQL connection string and restart the application.",
+    )
+  }
+
+  return prisma
+}

@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { auth } from "@/lib/auth"
 import { getPrismaClient } from "@/lib/prisma"
 import { quizQuestionSchema, quizRequestSchema } from "@/lib/quiz-schema"
 
@@ -12,6 +13,22 @@ const saveSessionSchema = z.object({
 })
 
 export async function POST(request: Request) {
+  const authSession = await auth.api.getSession({
+    headers: request.headers,
+  })
+
+  if (!authSession) {
+    return Response.json(
+      {
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Sign in before saving a quiz result.",
+        },
+      },
+      { status: 401 },
+    )
+  }
+
   const body: unknown = await request.json().catch(() => null)
   const parsed = saveSessionSchema.safeParse(body)
 
@@ -53,13 +70,16 @@ export async function POST(request: Request) {
         source: parsed.data.source,
         questions: parsed.data.questions,
         answers: parsed.data.answers,
+        userId: authSession.user.id,
       },
       select: { id: true },
     })
 
     return Response.json({ sessionId: session.id }, { status: 201 })
   } catch (error: unknown) {
-    console.error("Saving quiz session failed.", error)
+    const reason =
+      error instanceof Error ? error.message : "The database returned an unknown error."
+    console.error(`Saving quiz session failed: ${reason}`)
     return Response.json(
       {
         error: {

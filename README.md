@@ -6,6 +6,8 @@ Keen is an AI-assisted quiz app that creates focused practice sessions and turns
 
 - Gemini-generated quizzes through the Vercel AI SDK
 - Curated offline question bank when Gemini is not configured
+- Email and password authentication with Better Auth
+- Protected dashboard with personal quiz history and progress summaries
 - Three subjects and adjustable difficulty
 - Accessible, one-question-at-a-time quiz flow
 - Score, explanations, and revision recommendations
@@ -18,7 +20,8 @@ Keen is an AI-assisted quiz app that creates focused practice sessions and turns
 - React 19 and TypeScript
 - Tailwind CSS 4
 - shadcn/ui with Base UI
-- Vercel AI SDK and Google Gemini 2.5 Flash
+- Vercel AI SDK and Google Gemini 3.5 Flash-Lite
+- Better Auth
 - Prisma ORM 7 and PostgreSQL
 - pnpm
 
@@ -43,7 +46,13 @@ Copy the environment template:
 cp .env.example .env
 ```
 
-Update `DATABASE_URL`. Add `GOOGLE_GENERATIVE_AI_API_KEY` to enable live Gemini quiz generation.
+Update `DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL`. Add
+`GOOGLE_GENERATIVE_AI_API_KEY` to enable live Gemini quiz generation. Generate
+the auth secret with:
+
+```bash
+openssl rand -base64 32
+```
 
 Generate the Prisma client and apply the database migration:
 
@@ -65,7 +74,10 @@ Open [http://localhost:3000](http://localhost:3000).
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma |
+| `BETTER_AUTH_SECRET` | Yes | Secret used to sign authentication data |
+| `BETTER_AUTH_URL` | Yes | Public base URL, such as `http://localhost:3000` locally |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | No | Enables Gemini-generated quizzes |
+| `GOOGLE_GENERATIVE_AI_MODEL` | No | Overrides the default `gemini-3.5-flash-lite` model |
 | `GEMINI_API_KEY` | No | Supported fallback name for the Gemini key |
 
 ## Commands
@@ -82,6 +94,11 @@ pnpm db:studio    # Open Prisma Studio
 
 ## How generation works
 
-`POST /api/quiz` validates the requested subject, topic, difficulty, and question count. When a Gemini key is present, it uses structured output from Gemini 2.5 Flash and validates the result before returning it. If generation is unavailable, the client automatically opens the matching curated demo quiz.
+`POST /api/quiz` validates the authenticated user and the requested subject,
+topic, difficulty, and question count. When a Gemini key is present, it uses
+structured output from Gemini 3.5 Flash-Lite and validates the result before
+returning it. If generation is unavailable, the client automatically opens the
+matching curated demo quiz.
 
-Completed sessions are sent to `POST /api/sessions` and stored in PostgreSQL. A database failure never blocks the on-screen result.
+Completed sessions are associated with the signed-in user, stored in
+PostgreSQL, and displayed in the dashboard and history views.

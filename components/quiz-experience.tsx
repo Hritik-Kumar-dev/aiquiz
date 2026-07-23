@@ -542,7 +542,7 @@ function Explanation({ title, text }: { title?: string; text: string }) {
   )
 }
 
-export function QuizExperience() {
+export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
   const [config, setConfig] = useState<QuizConfig>(defaultConfig)
   const [state, setState] = useState<ExperienceState>({ screen: "setup" })
 
@@ -630,19 +630,30 @@ export function QuizExperience() {
     }
 
     setState({
-        screen: "results",
-        config: state.config,
-        questions: state.questions,
-        answers: state.answers,
-        source: state.source,
+      screen: "results",
+      config: state.config,
+      questions: state.questions,
+      answers: state.answers,
+      source: state.source,
     })
     void saveSession(state)
   }
 
   return (
-    <div className="min-h-screen bg-background/92">
-      <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col border-x border-border/70 bg-background/88 backdrop-blur-[1px]">
-        <AppHeader onLogoClick={returnToSetup} />
+    <div
+      className={cn(
+        embedded ? "min-h-[calc(100vh-68px)]" : "min-h-screen bg-background/92",
+      )}
+    >
+      <div
+        className={cn(
+          "mx-auto flex flex-col bg-background/88",
+          embedded
+            ? "min-h-[calc(100vh-68px)]"
+            : "min-h-screen max-w-[1600px] border-x border-border/70 backdrop-blur-[1px]",
+        )}
+      >
+        {!embedded && <AppHeader onLogoClick={returnToSetup} />}
         {state.screen === "setup" && <SetupScreen config={config} onConfigChange={setConfig} onStart={startQuiz} />}
         {state.screen === "generating" && <GeneratingScreen config={state.config} />}
         {state.screen === "quiz" && <QuizScreen state={state} onAnswer={answerQuestion} onNext={goNext} onBack={goBack} />}

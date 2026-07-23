@@ -2,6 +2,7 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { generateText, Output } from "ai"
 import { z } from "zod"
 
+import { auth } from "@/lib/auth"
 import { quizRequestSchema } from "@/lib/quiz-schema"
 
 const generatedQuizSchema = z.object({
@@ -19,6 +20,22 @@ const generatedQuizSchema = z.object({
 const optionIds = ["a", "b", "c", "d"] as const
 
 export async function POST(request: Request) {
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  })
+
+  if (!session) {
+    return Response.json(
+      {
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Sign in before generating a quiz.",
+        },
+      },
+      { status: 401 },
+    )
+  }
+
   const body: unknown = await request.json().catch(() => null)
   const parsedRequest = quizRequestSchema.safeParse(body)
 
@@ -53,10 +70,12 @@ export async function POST(request: Request) {
 
   const config = parsedRequest.data
   const google = createGoogleGenerativeAI({ apiKey })
+  const modelId =
+    process.env.GOOGLE_GENERATIVE_AI_MODEL ?? "gemini-3.5-flash-lite"
 
   try {
     const result = await generateText({
-      model: google("gemini-2.5-flash"),
+      model: google(modelId),
       output: Output.object({
         schema: generatedQuizSchema,
         name: "adaptive_quiz",
@@ -103,7 +122,9 @@ Requirements:
 
     return Response.json({ source: "gemini", questions })
   } catch (error: unknown) {
-    console.error("Gemini quiz generation failed.", error)
+    const reason =
+      error instanceof Error ? error.message : "The provider returned an unknown error."
+    console.error(`Gemini quiz generation failed: ${reason}`)
     return Response.json(
       {
         error: {
