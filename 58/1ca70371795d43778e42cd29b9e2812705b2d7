@@ -1,0 +1,38 @@
+app/globals.css
+  s_92f3d8b495773d::t_ee8a6e26df6e8d 138-143
+README.md
+  s_92f3d8b495773d::t_624342b13bff30 11
+components/auth-page.tsx
+  s_92f3d8b495773d::t_dcdf543df5edc8 7-8,10-11,13-23,25,28-31,33-48,50-53,56-78,104,109,116,120-122
+  s_92f3d8b495773d::t_ee8a6e26df6e8d 12
+app/api/quiz/route.ts
+  s_92f3d8b495773d::t_adf018956fed15 9-20,82,97
+app/api/sessions/route.ts
+  s_92f3d8b495773d::t_adf018956fed15 9,11
+lib/quiz-schema.ts
+  s_92f3d8b495773d::t_adf018956fed15 7-14,35
+components/quiz-experience.tsx
+  s_92f3d8b495773d::t_a356303634e21f 698,788
+  s_92f3d8b495773d::t_cf336312db9679 404-406,408-411,415-416,419-422,426-442,444-446,448-462,465-467,469-471,474-503,525-554,556-558,561-587,589-600,602-603,605-616,618-634,638-639,644,652-654
+  s_92f3d8b495773d::t_667d94483944ea 53,349-384,463-464,694,699-715,784-787,789-790
+  s_92f3d8b495773d::t_adf018956fed15 74,249-250,261-262
+  s_92f3d8b495773d::t_ee01f0132de57f 248
+components/keen-mark.tsx
+  s_92f3d8b495773d::t_dcdf543df5edc8 1-3,6-13,16-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "581ca70371795d43778e42cd29b9e2812705b2d7",
+  "prompts": {},
+  "sessions": {
+    "s_92f3d8b495773d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019f8f57-5a6d-71c0-bd98-5f10f517a7c2",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Deepanshu Mishra <d4deepanshu723@gmail.com>"
+    }
+  }
+}
