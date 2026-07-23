@@ -12,7 +12,9 @@ import { z } from "zod"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { PrintStudySheet } from "@/components/print-study-sheet"
 import type { QuizQuestion } from "@/lib/quiz"
+import type { QuizPerformance } from "@/lib/quiz-performance"
 import { aiQuizReviewSchema, type AiQuizReview } from "@/lib/quiz-review"
 import { cn } from "@/lib/utils"
 
@@ -23,6 +25,11 @@ const reviewResponseSchema = z.object({
 
 type SessionReviewProps = {
   sessionId: string
+  subject: string
+  topic: string
+  difficulty: string
+  date: string
+  performance: QuizPerformance
   questions: readonly QuizQuestion[]
   answers: Readonly<Record<string, string>>
   initialReview: AiQuizReview | null
@@ -30,6 +37,11 @@ type SessionReviewProps = {
 
 export function SessionReview({
   sessionId,
+  subject,
+  topic,
+  difficulty,
+  date,
+  performance,
   questions,
   answers,
   initialReview,
@@ -100,21 +112,33 @@ export function SessionReview({
             analysis when you want a diagnosis and a practical next step.
           </p>
         </div>
-        {!review && (
-          <Button
-            size="lg"
-            onClick={generateReview}
-            disabled={isGenerating}
-            className="w-fit"
-          >
-            {isGenerating ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <SparklesIcon data-icon="inline-start" />
-            )}
-            {isGenerating ? "Analysing answers" : "Generate AI analysis"}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <PrintStudySheet
+            subject={subject}
+            topic={topic}
+            difficulty={difficulty}
+            date={date}
+            performance={performance}
+            questions={questions}
+            answers={answers}
+            review={review}
+          />
+          {!review && (
+            <Button
+              size="lg"
+              onClick={generateReview}
+              disabled={isGenerating}
+              className="w-fit"
+            >
+              {isGenerating ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <SparklesIcon data-icon="inline-start" />
+              )}
+              {isGenerating ? "Analysing answers" : "Generate AI analysis"}
+            </Button>
+          )}
+        </div>
       </div>
 
       {error && (
