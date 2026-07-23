@@ -3,6 +3,7 @@ import { generateText, Output } from "ai"
 import { z } from "zod"
 
 import { auth } from "@/lib/auth"
+import { getGeminiApiKey, getGeminiModelId } from "@/lib/gemini"
 import { quizRequestSchema } from "@/lib/quiz-schema"
 
 const generatedQuizSchema = z.object({
@@ -55,8 +56,7 @@ export async function POST(request: Request) {
     )
   }
 
-  const apiKey =
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY ?? process.env.GEMINI_API_KEY
+  const apiKey = getGeminiApiKey()
 
   if (!apiKey) {
     return Response.json(
@@ -73,8 +73,7 @@ export async function POST(request: Request) {
 
   const config = parsedRequest.data
   const google = createGoogleGenerativeAI({ apiKey })
-  const modelId =
-    process.env.GOOGLE_GENERATIVE_AI_MODEL ?? "gemini-3.5-flash-lite"
+  const modelId = getGeminiModelId()
 
   try {
     const result = await generateText({

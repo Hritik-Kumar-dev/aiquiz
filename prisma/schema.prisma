@@ -23,6 +23,8 @@ model QuizSession {
   source        String
   questions     Json
   answers       Json
+  aiReview      Json?
+  reviewedAt    DateTime?
   createdAt     DateTime @default(now())
   user          User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
 

@@ -7,7 +7,6 @@ import {
   CheckIcon,
   CircleHelpIcon,
   RotateCcwIcon,
-  SparklesIcon,
 } from "lucide-react"
 
 import { KeenMark } from "@/components/keen-mark"
@@ -30,7 +29,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Slider } from "@/components/ui/slider"
-import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   difficulties,
@@ -41,6 +39,7 @@ import {
   type QuizQuestion,
   type Subject,
 } from "@/lib/quiz"
+import { QuizPerformance } from "@/lib/quiz-performance"
 import { quizGenerationResponseSchema } from "@/lib/quiz-schema"
 import { cn } from "@/lib/utils"
 
@@ -318,31 +317,93 @@ function SummaryRow({
 
 function GeneratingScreen({ config }: { config: QuizConfig }) {
   return (
-    <main className="grid flex-1 place-items-center px-5 py-12">
-      <div className="animate-rise w-full max-w-xl text-center">
-        <div className="paper-shadow relative mx-auto mb-8 grid size-20 place-items-center bg-card">
-          <span className="absolute inset-2 animate-spin border border-dashed border-ring" />
-          <SparklesIcon className="text-foreground" aria-hidden="true" />
-        </div>
-        <p className="text-sm font-medium text-muted-foreground">
-          Keen is thinking
+    <main className="mx-auto grid w-full max-w-[90rem] flex-1 items-center gap-12 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(24rem,0.75fr)] lg:px-12 lg:py-16">
+      <section className="animate-rise">
+        <p className="flex items-center gap-3 text-sm font-medium text-muted-foreground">
+          <span className="size-2 animate-pulse bg-accent" aria-hidden="true" />
+          Generating your session
         </p>
-        <h1 className="mt-3 font-heading text-4xl font-medium tracking-[-0.04em] sm:text-5xl">
-          Finding your best starting point.
+        <h1 className="mt-6 max-w-[11ch] font-heading text-6xl leading-[0.88] font-medium tracking-[-0.055em] sm:text-7xl">
+          Building questions worth answering.
         </h1>
-        <p className="mx-auto mt-5 max-w-md leading-7 text-muted-foreground">
-          Gemini is building a {config.difficulty.toLowerCase()} {config.subject} session
-          around “{config.topic}”.
+        <p className="mt-7 max-w-xl text-lg leading-8 text-muted-foreground">
+          Keen is shaping a {config.difficulty.toLowerCase()}{" "}
+          {config.subject} session around “{config.topic}”.
         </p>
-        <div className="mx-auto mt-10 flex max-w-sm items-center gap-3 bg-card px-4 py-3 text-left shadow-[var(--shadow-surface)]">
-          <Spinner className="text-muted-foreground" />
-          <div className="flex-1">
-            <div className="animate-pulse-soft h-2 w-3/4 rounded-full bg-muted" />
-            <div className="animate-pulse-soft mt-2 h-2 w-1/2 rounded-full bg-muted" />
-          </div>
+
+        <dl className="mt-10 grid max-w-2xl border-y border-foreground/15 sm:grid-cols-3">
+          <GenerationDetail label="Topic" value={config.topic} />
+          <GenerationDetail
+            label="Questions"
+            value={`${config.questionCount}`}
+            bordered
+          />
+          <GenerationDetail label="Level" value={config.difficulty} />
+        </dl>
+      </section>
+
+      <section className="animate-rise">
+        <div className="relative overflow-hidden border-y border-foreground/15 py-8">
+          <span
+            className="generation-scan pointer-events-none absolute right-0 left-0 top-1/2 h-px bg-accent shadow-[0_0_16px_var(--accent)]"
+            aria-hidden="true"
+          />
+          <p className="text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">
+            Quality check
+          </p>
+          <ul className="mt-6">
+            <GenerationStep number="01" text="Clear wording" />
+            <GenerationStep number="02" text="One defensible answer" />
+            <GenerationStep number="03" text="Useful explanations" />
+          </ul>
         </div>
-      </div>
+        <p className="mt-5 max-w-md text-sm leading-6 text-muted-foreground">
+          Longer sessions can take a little more time. Keep this page open while
+          Gemini finishes the complete set.
+        </p>
+      </section>
     </main>
+  )
+}
+
+function GenerationDetail({
+  label,
+  value,
+  bordered = false,
+}: {
+  label: string
+  value: string
+  bordered?: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        "min-w-0 py-5 sm:px-5",
+        bordered && "border-y border-foreground/15 sm:border-x sm:border-y-0",
+      )}
+    >
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-2 truncate text-sm font-semibold tabular-nums">
+        {value}
+      </dd>
+    </div>
+  )
+}
+
+function GenerationStep({
+  number,
+  text,
+}: {
+  number: string
+  text: string
+}) {
+  return (
+    <li className="generation-step flex items-center justify-between border-t border-foreground/15 py-4 last:border-b">
+      <span className="text-sm font-medium">{text}</span>
+      <span className="text-xs tabular-nums text-muted-foreground">
+        {number}
+      </span>
+    </li>
   )
 }
 
@@ -387,11 +448,13 @@ function QuizScreen({
   onAnswer,
   onNext,
   onBack,
+  onEnd,
 }: {
   state: Extract<ExperienceState, { screen: "quiz" }>
   onAnswer: (optionId: string) => void
   onNext: () => void
   onBack: () => void
+  onEnd: () => void
 }) {
   const question = state.questions[state.currentIndex]
   if (!question) return null
@@ -412,15 +475,20 @@ function QuizScreen({
               {state.config.topic}
             </h2>
           </div>
-          <div className="sm:text-right">
-            <p className="text-xs text-muted-foreground">Question</p>
-            <p className="mt-1 font-heading text-3xl font-medium tabular-nums">
-              {state.currentIndex + 1}
-              <span className="text-base text-muted-foreground">
-                {" "}
-                of {state.questions.length}
-              </span>
-            </p>
+          <div className="flex items-end gap-5 sm:justify-end">
+            <Button variant="ghost" onClick={onEnd}>
+              End session
+            </Button>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">Question</p>
+              <p className="mt-1 font-heading text-3xl font-medium tabular-nums">
+                {state.currentIndex + 1}
+                <span className="text-base text-muted-foreground">
+                  {" "}
+                  of {state.questions.length}
+                </span>
+              </p>
+            </div>
           </div>
         </div>
         <Progress value={progress} className="mt-6">
@@ -514,12 +582,25 @@ function ResultsScreen({
   state: Extract<ExperienceState, { screen: "results" }>
   onRestart: () => void
 }) {
-  const score = getScore(state.questions, state.answers)
-  const percentage = Math.round((score / state.questions.length) * 100)
+  const performance = QuizPerformance.from(state.questions, state.answers)
+  const score = performance.correct
+  const attemptedCount = performance.attempted
+  const skippedCount = performance.skipped
+  const accuracy = performance.accuracy
+  const completion = performance.completion
   const missed = state.questions.filter(
-    (question) => state.answers[question.id] !== question.correctOptionId,
+    (question) =>
+      state.answers[question.id] !== undefined &&
+      state.answers[question.id] !== question.correctOptionId,
   )
-  const resultLabel = percentage >= 80 ? "Strong foundation" : percentage >= 60 ? "Good momentum" : "Useful starting point"
+  const resultLabel =
+    attemptedCount === 0
+      ? "Session ended before an answer"
+      : accuracy >= 80
+        ? "Strong foundation"
+        : accuracy >= 60
+          ? "Good momentum"
+          : "Useful starting point"
 
   return (
     <main className="animate-rise mx-auto w-full max-w-[90rem] flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
@@ -531,7 +612,7 @@ function ResultsScreen({
           <p className="mt-5 font-heading text-[clamp(5rem,11vw,10rem)] leading-[0.75] font-medium tracking-[-0.07em] tabular-nums">
             {score}
             <span className="text-[0.28em] text-muted-foreground">
-              /{state.questions.length}
+              {attemptedCount === 0 ? " correct" : `/${attemptedCount}`}
             </span>
           </p>
         </div>
@@ -543,18 +624,19 @@ function ResultsScreen({
             {resultLabel}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground">
-            Your answers have been turned into a focused revision list. Start
-            with the first gap, then return for a shorter follow-up session.
+            {skippedCount > 0
+              ? `You ended this session after ${attemptedCount} of ${state.questions.length} questions. The answers you gave still provide a useful signal.`
+              : "Your answers have been turned into a focused revision list. Start with the first gap, then return for a shorter follow-up session."}
           </p>
           <div className="mt-7 flex items-center gap-4">
             <div className="h-2 flex-1 bg-muted">
               <div
                 className="h-full bg-accent"
-                style={{ width: `${percentage}%` }}
+                style={{ width: `${accuracy}%` }}
               />
             </div>
             <span className="text-sm font-semibold tabular-nums">
-              {percentage}%
+              {accuracy}%
             </span>
           </div>
         </div>
@@ -569,11 +651,15 @@ function ResultsScreen({
             <ResultDetail label="Difficulty" value={state.config.difficulty} />
             <ResultDetail
               label="Correct"
-              value={`${score} of ${state.questions.length}`}
+              value={`${score} of ${attemptedCount}`}
             />
             <ResultDetail
-              label="To review"
-              value={`${missed.length} concept${missed.length === 1 ? "" : "s"}`}
+              label="Completion"
+              value={`${completion}%`}
+            />
+            <ResultDetail
+              label="Skipped"
+              value={`${skippedCount}`}
             />
             <ResultDetail
               label="Source"
@@ -607,10 +693,15 @@ function ResultsScreen({
                   <CheckIcon aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className="font-semibold">No gaps in this session</h3>
+                  <h3 className="font-semibold">
+                    {skippedCount > 0
+                      ? "No incorrect attempted answers"
+                      : "No gaps in this session"}
+                  </h3>
                   <p className="mt-2 max-w-2xl leading-7 text-muted-foreground">
-                    Increase the difficulty or move to a narrower topic next
-                    time so the practice stays useful.
+                    {skippedCount > 0
+                      ? `${skippedCount} question${skippedCount === 1 ? " was" : "s were"} skipped. You can review the full session later from your history.`
+                      : "Increase the difficulty or move to a narrower topic next time so the practice stays useful."}
                   </p>
                 </div>
               </div>
@@ -754,14 +845,23 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
       return
     }
 
+    finishQuiz(state)
+  }
+
+  function finishQuiz(completed: Extract<ExperienceState, { screen: "quiz" }>) {
     setState({
       screen: "results",
-      config: state.config,
-      questions: state.questions,
-      answers: state.answers,
-      source: state.source,
+      config: completed.config,
+      questions: completed.questions,
+      answers: completed.answers,
+      source: completed.source,
     })
-    void saveSession(state)
+    void saveSession(completed)
+  }
+
+  function endQuiz() {
+    if (state.screen !== "quiz") return
+    finishQuiz(state)
   }
 
   return (
@@ -788,7 +888,15 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
             onUseDemo={() => startDemoQuiz(state.config)}
           />
         )}
-        {state.screen === "quiz" && <QuizScreen state={state} onAnswer={answerQuestion} onNext={goNext} onBack={goBack} />}
+        {state.screen === "quiz" && (
+          <QuizScreen
+            state={state}
+            onAnswer={answerQuestion}
+            onNext={goNext}
+            onBack={goBack}
+            onEnd={endQuiz}
+          />
+        )}
         {state.screen === "results" && <ResultsScreen state={state} onRestart={returnToSetup} />}
       </div>
     </div>

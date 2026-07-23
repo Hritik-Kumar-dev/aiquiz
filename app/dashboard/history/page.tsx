@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { HistoryIcon, PlusIcon } from "lucide-react"
+import { ArrowRightIcon, HistoryIcon, PlusIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -97,6 +97,9 @@ export default async function HistoryPage() {
                     <TableHead>Source</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead className="text-right">Score</TableHead>
+                    <TableHead className="text-right">
+                      <span className="sr-only">Review</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -117,6 +120,18 @@ export default async function HistoryPage() {
                       </TableCell>
                       <TableCell className="text-right font-semibold">
                         {quiz.score}/{quiz.questionCount}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          render={
+                            <Link href={`/dashboard/history/${quiz.id}`} />
+                          }
+                        >
+                          Review
+                          <ArrowRightIcon data-icon="inline-end" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}

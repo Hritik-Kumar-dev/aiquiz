@@ -1,0 +1,3 @@
+ALTER TABLE "QuizSession"
+ADD COLUMN "aiReview" JSONB,
+ADD COLUMN "reviewedAt" TIMESTAMP(3);

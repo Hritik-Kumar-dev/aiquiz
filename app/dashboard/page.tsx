@@ -134,9 +134,10 @@ export default async function DashboardPage() {
                 )
 
                 return (
-                  <article
+                  <Link
                     key={quiz.id}
-                    className="group grid gap-4 border-b border-foreground/15 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                    href={`/dashboard/history/${quiz.id}`}
+                    className="group grid gap-4 border-b border-foreground/15 px-3 py-5 transition-[background-color] hover:bg-muted/45 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-base font-semibold">
@@ -156,7 +157,7 @@ export default async function DashboardPage() {
                         {quiz.score}/{quiz.questionCount}
                       </span>
                     </div>
-                  </article>
+                  </Link>
                 )
               })}
             </div>
