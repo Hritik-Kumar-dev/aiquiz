@@ -1,0 +1,26 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model QuizSession {
+  id            String   @id @default(cuid())
+  subject       String
+  topic         String
+  difficulty    String
+  questionCount Int
+  score         Int
+  source        String
+  questions     Json
+  answers       Json
+  createdAt     DateTime @default(now())
+}

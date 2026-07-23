@@ -1,36 +1,87 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Keen
 
-## Getting Started
+Keen is an AI-assisted quiz app that creates focused practice sessions and turns the result into a short revision plan.
 
-First, run the development server:
+## Features
+
+- Gemini-generated quizzes through the Vercel AI SDK
+- Curated offline question bank when Gemini is not configured
+- Three subjects and adjustable difficulty
+- Accessible, one-question-at-a-time quiz flow
+- Score, explanations, and revision recommendations
+- Quiz-session persistence with Prisma and PostgreSQL
+- Responsive interface built with Tailwind CSS and shadcn/ui
+
+## Stack
+
+- Next.js 16 with the App Router
+- React 19 and TypeScript
+- Tailwind CSS 4
+- shadcn/ui with Base UI
+- Vercel AI SDK and Google Gemini 2.5 Flash
+- Prisma ORM 7 and PostgreSQL
+- pnpm
+
+## Setup
+
+Requirements:
+
+- Node.js 20.19 or newer
+- pnpm 10
+- A PostgreSQL database
+- A Gemini API key from Google AI Studio (optional; the demo bank works without it)
+
+Install dependencies:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy the environment template:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Update `DATABASE_URL`. Add `GOOGLE_GENERATIVE_AI_API_KEY` to enable live Gemini quiz generation.
 
-## Learn More
+Generate the Prisma client and apply the database migration:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+pnpm db:generate
+pnpm db:migrate
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Start the app:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+pnpm dev
+```
 
-## Deploy on Vercel
+Open [http://localhost:3000](http://localhost:3000).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Environment variables
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | No | Enables Gemini-generated quizzes |
+| `GEMINI_API_KEY` | No | Supported fallback name for the Gemini key |
+
+## Commands
+
+```bash
+pnpm dev          # Run the development server
+pnpm build        # Create a production build
+pnpm start        # Run the production server
+pnpm lint         # Run ESLint
+pnpm db:generate  # Generate Prisma Client
+pnpm db:migrate   # Apply migrations in development
+pnpm db:studio    # Open Prisma Studio
+```
+
+## How generation works
+
+`POST /api/quiz` validates the requested subject, topic, difficulty, and question count. When a Gemini key is present, it uses structured output from Gemini 2.5 Flash and validates the result before returning it. If generation is unavailable, the client automatically opens the matching curated demo quiz.
+
+Completed sessions are sent to `POST /api/sessions` and stored in PostgreSQL. A database failure never blocks the on-screen result.
