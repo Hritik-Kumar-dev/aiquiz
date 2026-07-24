@@ -1,0 +1,64 @@
+app/layout.tsx
+  s_92f3d8b495773d::t_dba1d529cb902d 3,30,34-36
+prisma/migrations/20260724000000_add_question_timings/migration.sql
+  s_92f3d8b495773d::t_dba1d529cb902d 1-2
+app/api/sessions/route.ts
+  s_92f3d8b495773d::t_dba1d529cb902d 17-77,139-148,151
+components/query-provider.tsx
+  s_92f3d8b495773d::t_dba1d529cb902d 1-22
+app/leaderboard/page.tsx
+  s_92f3d8b495773d::t_0d0afb6264e550 9-16,143,206-229
+  s_92f3d8b495773d::t_ba6343051d540c 112-114,116-121,155-156,197-198,419-432,434,436-442
+  s_92f3d8b495773d::t_ffa66c32a9538c 3,69-71,107-109,111,125-139,151-154,157-192,351,370,381,412,417-418,444-445
+  s_92f3d8b495773d::t_7df7360a013f67 8
+  s_92f3d8b495773d::t_22a1c7dc0c7b12 124
+  s_92f3d8b495773d::t_1f8829df7eedd2 193
+app/dashboard/page.tsx
+  s_92f3d8b495773d::t_254b65c40da61e 33,48
+  s_92f3d8b495773d::t_ba6343051d540c 60-61
+  s_92f3d8b495773d::t_4804b18558ff14 2,5-8,45-47,49-56,106,128-130
+components/quiz-experience.tsx
+  s_92f3d8b495773d::t_75e4865e75e44b 545-548,551-554,556-560,564,570-572
+  s_92f3d8b495773d::t_8c697ee91ec95c 3-4,45-52,106,123,170-173,213-216,252,272-275,307-310,876-931,1022,1026-1033,1062
+  s_92f3d8b495773d::t_a0ae3352721b0e 565-566,569
+components/session-table.tsx
+  s_92f3d8b495773d::t_430050c7185724 1-222
+components/print-study-sheet.tsx
+  s_92f3d8b495773d::t_ff5747fcea44be 18,30,52-57,60-65,79-84,148-150,217-218,225-229
+  s_92f3d8b495773d::t_42261421eb9593 230-231
+app/globals.css
+  s_92f3d8b495773d::t_879046f86366d0 245,256,259-262,264-297,302-312,316-319,321-328,332,334-335,343-349,361-363,367,376,379,389-392,394-397,401,436-439,450,458,485,490-496,498-500,532,543,559-560,587-590,592-595
+app/dashboard/history/page.tsx
+  s_92f3d8b495773d::t_0d0afb6264e550 70
+  s_92f3d8b495773d::t_430050c7185724 2,5,27-43,73
+components/session-review.tsx
+  s_92f3d8b495773d::t_295ad7ec6d1400 4,54-78,121-122,125,130-132,138,142
+  s_92f3d8b495773d::t_ff5747fcea44be 8,37,50,115,202-205,310-316
+  s_92f3d8b495773d::t_95c0a8fd7972b7 317
+app/dashboard/history/[sessionId]/page.tsx
+  s_92f3d8b495773d::t_ff5747fcea44be 15,41,55,57-61,148
+components/ui/skeleton.tsx
+  s_92f3d8b495773d::t_01c39775139bf8 1-13
+lib/quiz-sessions.ts
+  s_92f3d8b495773d::t_dba1d529cb902d 1-94
+package.json
+  s_92f3d8b495773d::t_b8cca9df608dd0 21
+pnpm-lock.yaml
+  s_92f3d8b495773d::t_78a612d2439997 26-28,1133-1140,4792-4798
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "b8ebcfca04e5888735e96064e003505f3301a05f",
+  "prompts": {},
+  "sessions": {
+    "s_92f3d8b495773d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019f8f57-5a6d-71c0-bd98-5f10f517a7c2",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Deepanshu Mishra <d4deepanshu723@gmail.com>"
+    }
+  }
+}
