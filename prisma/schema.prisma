@@ -23,6 +23,7 @@ model QuizSession {
   source        String
   questions     Json
   answers       Json
+  timings       Json?
   aiReview      Json?
   reviewedAt    DateTime?
   createdAt     DateTime @default(now())

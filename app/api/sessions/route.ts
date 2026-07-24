@@ -10,6 +10,8 @@ const saveSessionSchema = z.object({
   answers: z.record(z.string(), z.string()),
   score: z.number().int().min(0).max(30),
   source: z.enum(["gemini", "demo"]),
+  // timings: questionId → seconds spent. Optional so old clients still work.
+  timings: z.record(z.string(), z.number().int().min(0)).optional(),
 })
 
 export async function POST(request: Request) {
@@ -70,6 +72,7 @@ export async function POST(request: Request) {
         source: parsed.data.source,
         questions: parsed.data.questions,
         answers: parsed.data.answers,
+        timings: parsed.data.timings ?? {},
         userId: authSession.user.id,
       },
       select: { id: true },

@@ -8,6 +8,7 @@ import {
   LayoutDashboardIcon,
   LogOutIcon,
   PlusIcon,
+  TrophyIcon,
 } from "lucide-react"
 
 import { KeenMark } from "@/components/keen-mark"
@@ -48,6 +49,12 @@ const navigation = [
     href: "/dashboard/history",
     label: "History",
     icon: HistoryIcon,
+    exact: false,
+  },
+  {
+    href: "/leaderboard",
+    label: "Leaderboard",
+    icon: TrophyIcon,
     exact: false,
   },
 ] as const

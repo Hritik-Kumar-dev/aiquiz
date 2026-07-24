@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useRef, useEffect } from "react"
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -45,6 +45,7 @@ import { quizGenerationResponseSchema } from "@/lib/quiz-schema"
 import { cn } from "@/lib/utils"
 
 type Answers = Readonly<Record<string, string>>
+type Timings = Readonly<Record<string, number>>
 type QuizSource = "gemini" | "demo"
 
 type ExperienceState =
@@ -57,6 +58,7 @@ type ExperienceState =
       questions: readonly QuizQuestion[]
       currentIndex: number
       answers: Answers
+      timings: Timings
       source: QuizSource
     }
   | {
@@ -64,6 +66,7 @@ type ExperienceState =
       config: QuizConfig
       questions: readonly QuizQuestion[]
       answers: Answers
+      timings: Timings
       source: QuizSource
     }
 
@@ -589,15 +592,34 @@ function QuizScreen({
   onNext,
   onBack,
   onEnd,
+  questionStartRef,
 }: {
   state: Extract<ExperienceState, { screen: "quiz" }>
   onAnswer: (optionId: string) => void
   onNext: () => void
   onBack: () => void
   onEnd: () => void
+  questionStartRef: React.RefObject<number>
 }) {
   const question = state.questions[state.currentIndex]
   if (!question) return null
+
+  // Live elapsed time for the current question
+  const [elapsed, setElapsed] = useState(0)
+
+  useEffect(() => {
+    // Sync with any time already accumulated for this question (e.g. after going back)
+    const accumulated = state.timings[question.id] ?? 0
+    setElapsed(accumulated)
+    questionStartRef.current = Date.now()
+
+    const interval = setInterval(() => {
+      setElapsed(accumulated + Math.floor((Date.now() - questionStartRef.current) / 1000))
+    }, 1000)
+
+    return () => clearInterval(interval)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question.id])
 
   const selectedAnswer = state.answers[question.id]
   const progress = ((state.currentIndex + 1) / state.questions.length) * 100
@@ -619,6 +641,12 @@ function QuizScreen({
             <Button variant="ghost" onClick={onEnd}>
               End session
             </Button>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">Time</p>
+              <p className="mt-1 font-heading text-3xl font-medium tabular-nums">
+                {formatElapsed(elapsed)}
+              </p>
+            </div>
             <div className="text-right">
               <p className="text-xs text-muted-foreground">Question</p>
               <p className="mt-1 font-heading text-3xl font-medium tabular-nums">
@@ -886,9 +914,31 @@ function ResultDetail({
   )
 }
 
+function formatElapsed(seconds: number): string {
+  const m = Math.floor(seconds / 60)
+  const s = seconds % 60
+  return m > 0
+    ? `${m}:${String(s).padStart(2, "0")}`
+    : `${s}s`
+}
+
 export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
   const [config, setConfig] = useState<QuizConfig>(defaultConfig)
   const [state, setState] = useState<ExperienceState>({ screen: "setup" })
+
+  // Tracks the timestamp when the current question was first shown (or returned to)
+  const questionStartRef = useRef<number>(Date.now())
+
+  // Commit elapsed seconds for the current question into the timings map
+  function commitTiming(
+    current: Extract<ExperienceState, { screen: "quiz" }>,
+  ): Record<string, number> {
+    const question = current.questions[current.currentIndex]
+    if (!question) return { ...current.timings }
+    const elapsed = Math.floor((Date.now() - questionStartRef.current) / 1000)
+    const previous = current.timings[question.id] ?? 0
+    return { ...current.timings, [question.id]: previous + elapsed }
+  }
 
   function returnToSetup() {
     setState({ screen: "setup" })
@@ -912,12 +962,14 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
         throw new Error("Gemini quiz generation was unavailable.")
       }
 
+      questionStartRef.current = Date.now()
       setState({
         screen: "quiz",
         config: normalizedConfig,
         questions: parsed.data.questions,
         currentIndex: 0,
         answers: {},
+        timings: {},
         source: "gemini",
       })
     } catch {
@@ -933,12 +985,14 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
     }
 
     setConfig(demoConfig)
+    questionStartRef.current = Date.now()
     setState({
       screen: "quiz",
       config: demoConfig,
       questions,
       currentIndex: 0,
       answers: {},
+      timings: {},
       source: "demo",
     })
   }
@@ -953,15 +1007,17 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
   }
 
   function goBack() {
-    setState((current) =>
-      current.screen === "quiz" && current.currentIndex > 0
-        ? { ...current, currentIndex: current.currentIndex - 1 }
-        : current,
-    )
+    setState((current) => {
+      if (current.screen !== "quiz" || current.currentIndex === 0) return current
+      const updatedTimings = commitTiming(current)
+      questionStartRef.current = Date.now()
+      return { ...current, timings: updatedTimings, currentIndex: current.currentIndex - 1 }
+    })
   }
 
   async function saveSession(
     completed: Extract<ExperienceState, { screen: "quiz" }>,
+    finalTimings: Record<string, number>,
   ) {
     await fetch("/api/sessions", {
       method: "POST",
@@ -972,6 +1028,7 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
         answers: completed.answers,
         score: getScore(completed.questions, completed.answers),
         source: completed.source,
+        timings: finalTimings,
       }),
     }).catch(() => null)
   }
@@ -979,28 +1036,36 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
   function goNext() {
     if (state.screen !== "quiz") return
 
+    const updatedTimings = commitTiming(state)
+
     if (state.currentIndex < state.questions.length - 1) {
-      setState({ ...state, currentIndex: state.currentIndex + 1 })
+      questionStartRef.current = Date.now()
+      setState({ ...state, timings: updatedTimings, currentIndex: state.currentIndex + 1 })
       return
     }
 
-    finishQuiz(state)
+    finishQuiz(state, updatedTimings)
   }
 
-  function finishQuiz(completed: Extract<ExperienceState, { screen: "quiz" }>) {
+  function finishQuiz(
+    completed: Extract<ExperienceState, { screen: "quiz" }>,
+    finalTimings: Record<string, number>,
+  ) {
     setState({
       screen: "results",
       config: completed.config,
       questions: completed.questions,
       answers: completed.answers,
+      timings: finalTimings,
       source: completed.source,
     })
-    void saveSession(completed)
+    void saveSession(completed, finalTimings)
   }
 
   function endQuiz() {
     if (state.screen !== "quiz") return
-    finishQuiz(state)
+    const updatedTimings = commitTiming(state)
+    finishQuiz(state, updatedTimings)
   }
 
   return (
@@ -1034,6 +1099,7 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
             onNext={goNext}
             onBack={goBack}
             onEnd={endQuiz}
+            questionStartRef={questionStartRef}
           />
         )}
         {state.screen === "results" && <ResultsScreen state={state} onRestart={returnToSetup} />}

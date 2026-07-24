@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRightIcon, HistoryIcon, PlusIcon } from "lucide-react"
+import { ArrowRightIcon, HistoryIcon, PlusIcon, TrophyIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -18,7 +18,7 @@ export default async function DashboardPage() {
   const session = await requireSession()
   const prisma = requirePrismaClient()
 
-  const [summary, recentSessions] = await Promise.all([
+  const [summary, recentSessions, allSessions] = await Promise.all([
     prisma.quizSession.aggregate({
       where: { userId: session.user.id },
       _count: { id: true },
@@ -38,6 +38,11 @@ export default async function DashboardPage() {
         createdAt: true,
       },
     }),
+    // Lightweight fetch to compute leaderboard rank without duplicating the full logic
+    prisma.quizSession.findMany({
+      where: { userId: { not: null } },
+      select: { userId: true, score: true, questionCount: true },
+    }),
   ])
 
   const totalQuestions = summary._sum.questionCount ?? 0
@@ -46,6 +51,29 @@ export default async function DashboardPage() {
     totalQuestions === 0 ? 0 : Math.round((totalCorrect / totalQuestions) * 100)
   const firstName = session.user.name.split(/\s+/).filter(Boolean)[0] ?? "there"
 
+  // Compute leaderboard rank (same logic as leaderboard page, min 3 sessions)
+  const byUser = new Map<string, { score: number; questions: number; count: number }>()
+  for (const s of allSessions as Array<{ userId: string; score: number; questionCount: number }>) {
+    const existing = byUser.get(s.userId)
+    if (existing) {
+      existing.score += s.score
+      existing.questions += s.questionCount
+      existing.count += 1
+    } else {
+      byUser.set(s.userId, { score: s.score, questions: s.questionCount, count: 1 })
+    }
+  }
+  const ranked = [...byUser.entries()]
+    .filter(([, v]) => v.count >= 3)
+    .map(([id, v]) => ({
+      userId: id,
+      accuracy: v.questions === 0 ? 0 : Math.round((v.score / v.questions) * 100),
+    }))
+    .sort((a, b) => b.accuracy - a.accuracy)
+  const leaderboardRank = ranked.findIndex((r) => r.userId === session.user.id) + 1 || null
+  const qualifiesForBoard = (byUser.get(session.user.id)?.count ?? 0) >= 3
+  const sessionsCompleted = byUser.get(session.user.id)?.count ?? 0
+  const sessionsNeeded = Math.max(0, 3 - sessionsCompleted)
   return (
     <main className="mx-auto w-full max-w-[90rem] px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
       <section className="grid gap-8 border-b border-foreground/15 pb-10 lg:grid-cols-[1fr_auto] lg:items-end">
@@ -166,23 +194,39 @@ export default async function DashboardPage() {
 
         <aside className="h-fit bg-secondary p-7 sm:p-8">
           <p className="text-sm font-medium text-secondary-foreground/65">
-            Today&apos;s target
+            Leaderboard
           </p>
-          <p className="mt-6 font-heading text-6xl leading-none font-medium tracking-[-0.05em] tabular-nums">
-            0<span className="text-3xl text-secondary-foreground/45">/1</span>
-          </p>
-          <h2 className="mt-8 text-lg font-semibold">One short session.</h2>
-          <p className="mt-2 text-sm leading-6 text-secondary-foreground/70">
-            Five focused questions are enough to keep the topic active today.
-          </p>
-          <div className="mt-7 h-1.5 bg-background/65">
-            <div className="h-full w-0 bg-foreground" />
-          </div>
+
+          {qualifiesForBoard && leaderboardRank !== null ? (
+            <>
+              <p className="mt-6 font-heading text-6xl leading-none font-medium tracking-[-0.05em] tabular-nums">
+                #{leaderboardRank}
+              </p>
+              <h2 className="mt-8 text-lg font-semibold">Your global rank.</h2>
+              <p className="mt-2 text-sm leading-6 text-secondary-foreground/70">
+                Based on average accuracy across all your sessions.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="mt-6 flex items-center gap-3">
+                <TrophyIcon className="size-8 text-secondary-foreground/40" aria-hidden="true" />
+              </div>
+              <h2 className="mt-4 text-lg font-semibold">Join the board.</h2>
+              <p className="mt-2 text-sm leading-6 text-secondary-foreground/70">
+                Complete {sessionsNeeded} more{" "}
+                {sessionsNeeded === 1 ? "session" : "sessions"} to
+                appear on the public leaderboard.
+              </p>
+            </>
+          )}
+
           <Button
             className="mt-7 w-full"
-            render={<Link href="/dashboard/quiz" />}
+            variant="secondary"
+            render={<Link href="/leaderboard" />}
           >
-            Begin today&apos;s quiz
+            View leaderboard
             <ArrowRightIcon data-icon="inline-end" />
           </Button>
         </aside>
