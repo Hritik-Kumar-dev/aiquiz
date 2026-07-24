@@ -14,6 +14,67 @@ const saveSessionSchema = z.object({
   timings: z.record(z.string(), z.number().int().min(0)).optional(),
 })
 
+export async function GET(request: Request) {
+  const authSession = await auth.api.getSession({ headers: request.headers })
+
+  if (!authSession) {
+    return Response.json(
+      {
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Sign in to view quiz history.",
+        },
+      },
+      { status: 401 },
+    )
+  }
+
+  const prisma = getPrismaClient()
+  if (!prisma) {
+    return Response.json(
+      {
+        error: {
+          code: "DATABASE_NOT_CONFIGURED",
+          message: "Quiz history is unavailable because the database is not configured.",
+        },
+      },
+      { status: 503 },
+    )
+  }
+
+  const [sessions, summary] = await Promise.all([
+    prisma.quizSession.findMany({
+      where: { userId: authSession.user.id },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        subject: true,
+        topic: true,
+        difficulty: true,
+        score: true,
+        questionCount: true,
+        source: true,
+        createdAt: true,
+      },
+    }),
+    prisma.quizSession.aggregate({
+      where: { userId: authSession.user.id },
+      _count: { id: true },
+      _sum: { score: true, questionCount: true },
+    }),
+  ])
+
+  return Response.json({
+    sessions,
+    summary: {
+      sessionCount: summary._count.id,
+      totalCorrect: summary._sum.score ?? 0,
+      totalQuestions: summary._sum.questionCount ?? 0,
+    },
+  })
+}
+
 export async function POST(request: Request) {
   const authSession = await auth.api.getSession({
     headers: request.headers,
@@ -75,10 +136,19 @@ export async function POST(request: Request) {
         timings: parsed.data.timings ?? {},
         userId: authSession.user.id,
       },
-      select: { id: true },
+      select: {
+        id: true,
+        subject: true,
+        topic: true,
+        difficulty: true,
+        score: true,
+        questionCount: true,
+        source: true,
+        createdAt: true,
+      },
     })
 
-    return Response.json({ sessionId: session.id }, { status: 201 })
+    return Response.json({ session }, { status: 201 })
   } catch (error: unknown) {
     const reason =
       error instanceof Error ? error.message : "The database returned an unknown error."

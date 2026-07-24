@@ -1,10 +1,19 @@
 import Link from "next/link"
 import { Suspense } from "react"
-import { ArrowRightIcon, TrophyIcon } from "lucide-react"
+import { ArrowRightIcon, CrownIcon, TrophyIcon } from "lucide-react"
 
 import { KeenMark } from "@/components/keen-mark"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Table,
   TableBody,
@@ -57,6 +66,9 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
     currentUserId !== null
       ? (rows.findIndex((r) => r.userId === currentUserId) + 1 || null)
       : null
+  const podium = [rows[1], rows[0], rows[2]].filter(
+    (row): row is LeaderboardRow => row !== undefined,
+  )
 
   return (
     <div className="min-h-screen bg-background">
@@ -92,35 +104,43 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
         className="mx-auto w-full max-w-[90rem] px-5 py-10 sm:px-8 lg:px-12 lg:py-14"
       >
         {/* ── Page header ── */}
-        <section className="grid gap-8 border-b border-foreground/15 pb-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-          <div>
-            <p className="text-sm font-medium text-muted-foreground">
-              Community rankings
-            </p>
-            <h1 className="mt-3 font-heading text-5xl font-medium tracking-[-0.045em] sm:text-6xl">
-              Leaderboard
-            </h1>
-            <p className="mt-4 max-w-xl leading-7 text-muted-foreground">
-              Rankings are based on average accuracy across all sessions.
-              Minimum {MIN_SESSIONS} completed sessions to appear.
-            </p>
+        <section className="relative isolate overflow-hidden border-b border-foreground/15 bg-foreground px-6 py-10 text-background sm:px-10 sm:py-14">
+          <div className="pointer-events-none absolute -top-24 right-0 font-heading text-[16rem] leading-none text-background/4">
+            01
           </div>
-
-          {/* Current user's standing pill */}
-          {currentUserRank !== null && (
-            <div className="h-fit bg-secondary px-6 py-5 text-center">
-              <p className="text-xs font-medium text-secondary-foreground/65">
-                Your rank
+          <div className="relative grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <div>
+              <p className="text-sm font-medium text-background/60">
+                Keen community / live standings
               </p>
-              <p className="mt-2 font-heading text-5xl font-medium tabular-nums tracking-[-0.05em]">
-                #{currentUserRank}
+              <h1 className="mt-4 max-w-[10ch] font-heading text-6xl leading-[0.88] font-medium tracking-[-0.055em] text-balance sm:text-8xl">
+                Accuracy earns the top spot.
+              </h1>
+              <p className="mt-6 max-w-xl leading-7 text-background/65">
+                Every answer counts. Rankings use average accuracy and require
+                at least {MIN_SESSIONS} completed sessions.
               </p>
             </div>
-          )}
+
+            <div className="grid min-w-56 grid-cols-2 border border-background/20">
+              <div className="border-r border-background/20 p-5">
+                <p className="text-xs text-background/55">Qualified</p>
+                <p className="mt-2 font-heading text-4xl tabular-nums">
+                  {rows.length}
+                </p>
+              </div>
+              <div className="p-5">
+                <p className="text-xs text-background/55">Your rank</p>
+                <p className="mt-2 font-heading text-4xl tabular-nums">
+                  {currentUserRank === null ? "—" : `#${currentUserRank}`}
+                </p>
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* ── Filters (client component) ── */}
-        <Suspense fallback={<div className="mt-8 h-16 animate-pulse bg-muted/40" />}>
+        <Suspense fallback={<Skeleton className="mt-8 h-16" />}>
           <LeaderboardFilters
             subjects={["All", ...subjects]}
             activeSubject={activeSubject}
@@ -128,11 +148,54 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
           />
         </Suspense>
 
-        {/* ── Table ── */}
+        {podium.length > 0 && (
+          <section className="mt-10 border-y border-foreground/15">
+            <div className="grid lg:grid-cols-3">
+              {podium.map((row) => {
+                const rank =
+                  rows.findIndex((item) => item.userId === row.userId) + 1
+                const isWinner = rank === 1
+                const isCurrentUser = row.userId === currentUserId
+                return (
+                  <article
+                    key={row.userId}
+                    className={cn(
+                      "relative min-h-64 border-b border-foreground/15 p-7 lg:border-r lg:border-b-0 lg:last:border-r-0",
+                      isWinner && "bg-secondary lg:-mt-5 lg:min-h-69",
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-5">
+                      <span className="font-heading text-6xl leading-none text-foreground/20 tabular-nums">
+                        {String(rank).padStart(2, "0")}
+                      </span>
+                      {isWinner && <CrownIcon className="size-7" aria-hidden="true" />}
+                    </div>
+                    <div className="mt-9">
+                      <div className="flex items-center gap-2">
+                        <h2 className="truncate text-xl font-semibold">{row.name}</h2>
+                        {isCurrentUser && <Badge variant="outline">You</Badge>}
+                      </div>
+                      <p className="mt-3 font-heading text-5xl font-medium tracking-[-0.05em] tabular-nums">
+                        {row.accuracy}
+                        <span className="text-xl text-muted-foreground">%</span>
+                      </p>
+                      <p className="mt-4 text-sm text-muted-foreground">
+                        {row.sessions} sessions · {row.totalQuestions} questions ·{" "}
+                        {row.bestSubject}
+                      </p>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
         <section className="mt-8">
           <div className="mb-5 flex items-baseline justify-between gap-4">
             <h2 className="text-lg font-semibold">
-              {activeSubject === "All" ? "All subjects" : activeSubject}
+              Full standings ·{" "}
+              {activeSubject === "All" ? "all subjects" : activeSubject}
             </h2>
             <p className="text-sm text-muted-foreground">
               {rows.length} {rows.length === 1 ? "player" : "players"}
@@ -140,16 +203,30 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
           </div>
 
           {rows.length === 0 ? (
-            <div className="flex min-h-72 flex-col items-center justify-center gap-4 border border-dashed border-foreground/20">
-              <TrophyIcon className="size-8 text-muted-foreground/40" aria-hidden="true" />
-              <p className="text-sm text-muted-foreground">
-                No players qualify yet for this filter.
-              </p>
-              <Button render={<Link href={currentUserId ? "/dashboard/quiz" : "/sign-up"} />}>
-                {currentUserId ? "Take a quiz" : "Join Keen"}
-                <ArrowRightIcon data-icon="inline-end" />
-              </Button>
-            </div>
+            <Empty className="min-h-72 border border-dashed border-foreground/20 bg-transparent">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <TrophyIcon />
+                </EmptyMedia>
+                <EmptyTitle>No qualifying players yet</EmptyTitle>
+                <EmptyDescription>
+                  Complete three sessions to establish a place in these
+                  standings.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button
+                  render={
+                    <Link
+                      href={currentUserId ? "/dashboard/quiz" : "/sign-up"}
+                    />
+                  }
+                >
+                  {currentUserId ? "Take a quiz" : "Join Keen"}
+                  <ArrowRightIcon data-icon="inline-end" />
+                </Button>
+              </EmptyContent>
+            </Empty>
           ) : (
             <div className="surface-shadow bg-card px-1 sm:px-4">
               <Table className="tabular-nums">
@@ -271,8 +348,7 @@ type LeaderboardRow = {
 }
 
 async function fetchLeaderboard(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  prisma: any,
+  prisma: NonNullable<ReturnType<typeof getPrismaClient>>,
   subject: LeaderboardSubject,
   timeframe: LeaderboardTimeframe,
 ): Promise<LeaderboardRow[]> {
@@ -291,7 +367,7 @@ async function fetchLeaderboard(
       questionCount: true,
       subject: true,
     },
-  }) as Array<{ userId: string; score: number; questionCount: number; subject: string }>
+  })
 
   if (sessions.length === 0) return []
 
@@ -302,6 +378,7 @@ async function fetchLeaderboard(
   >()
 
   for (const s of sessions) {
+    if (!s.userId) continue
     const existing = byUser.get(s.userId)
     if (existing) {
       existing.totalScore += s.score
@@ -332,40 +409,40 @@ async function fetchLeaderboard(
   const users = await prisma.user.findMany({
     where: { id: { in: qualifiedIds } },
     select: { id: true, name: true },
-  }) as Array<{ id: string; name: string }>
+  })
 
   const userMap = new Map(users.map((u) => [u.id, u.name]))
 
   // 5. Build and sort rows
-  const rows: LeaderboardRow[] = qualifiedIds
-    .map((userId) => {
-      const agg = byUser.get(userId)!
-      const accuracy =
-        agg.totalQuestions === 0
-          ? 0
-          : Math.round((agg.totalScore / agg.totalQuestions) * 100)
+  const rows: LeaderboardRow[] = []
+  for (const userId of qualifiedIds) {
+    const agg = byUser.get(userId)
+    if (!agg) continue
+    const accuracy =
+      agg.totalQuestions === 0
+        ? 0
+        : Math.round((agg.totalScore / agg.totalQuestions) * 100)
 
-      // Best subject = most-attempted subject
-      let bestSubject = "—"
-      let bestCount = 0
-      for (const [subj, count] of agg.subjectCount) {
-        if (count > bestCount) {
-          bestCount = count
-          bestSubject = subj
-        }
+    // Best subject = most-attempted subject
+    let bestSubject = "—"
+    let bestCount = 0
+    for (const [subj, count] of agg.subjectCount) {
+      if (count > bestCount) {
+        bestCount = count
+        bestSubject = subj
       }
+    }
 
-      return {
-        userId,
-        name: userMap.get(userId) ?? "Unknown",
-        accuracy,
-        sessions: agg.sessions,
-        totalQuestions: agg.totalQuestions,
-        bestSubject,
-      }
+    rows.push({
+      userId,
+      name: userMap.get(userId) ?? "Unknown",
+      accuracy,
+      sessions: agg.sessions,
+      totalQuestions: agg.totalQuestions,
+      bestSubject,
     })
-    // Sort: highest accuracy first; ties broken by most sessions
-    .sort((a, b) => b.accuracy - a.accuracy || b.sessions - a.sessions)
+  }
+  rows.sort((a, b) => b.accuracy - a.accuracy || b.sessions - a.sessions)
 
   return rows
 }

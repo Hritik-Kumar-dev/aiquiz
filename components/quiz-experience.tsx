@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useMemo, useRef, useEffect } from "react"
+import { useEffect, useRef, useState } from "react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -41,6 +42,14 @@ import {
   type Subject,
 } from "@/lib/quiz"
 import { QuizPerformance } from "@/lib/quiz-performance"
+import {
+  createQuizSession,
+  quizSessionsQueryKey,
+  type QuizSessionListItem,
+  type QuizSessionsResponse,
+  type SaveQuizSession,
+  withOptimisticSession,
+} from "@/lib/quiz-sessions"
 import { quizGenerationResponseSchema } from "@/lib/quiz-schema"
 import { cn } from "@/lib/utils"
 
@@ -94,32 +103,9 @@ const subjectDescriptions: Record<Subject, string> = {
 
 function HintTooltip({ text }: { text: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent-foreground/80 animate-pulse-soft">
+    <span className="inline-flex items-center gap-1.5 border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent-foreground/80 animate-pulse-soft">
       <MousePointerClickIcon className="size-3" aria-hidden="true" />
       {text}
-    </span>
-  )
-}
-
-function StepGuideIndicator({
-  step,
-  active,
-  completed,
-}: {
-  step: number
-  active: boolean
-  completed: boolean
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold transition-all duration-300",
-        completed && "bg-accent text-accent-foreground scale-100",
-        active && "bg-foreground text-background scale-110 shadow-md",
-        !completed && !active && "bg-muted text-muted-foreground",
-      )}
-    >
-      {completed ? <CheckIcon className="size-3.5" /> : step}
     </span>
   )
 }
@@ -134,7 +120,7 @@ function AppHeader({ onLogoClick }: { onLogoClick: () => void }) {
         <Badge variant="outline" className="hidden bg-background/70 sm:inline-flex">
           Gemini powered
         </Badge>
-        <div className="grid size-9 place-items-center rounded-full border border-border bg-card text-sm font-semibold shadow-sm">
+        <div className="grid size-9 place-items-center border border-border bg-card text-sm font-semibold shadow-sm">
           A
         </div>
       </div>
@@ -155,23 +141,6 @@ function SetupScreen({
   const availableTopics = getTopicsForSubject(config.subject)
   const filteredTopics = filterTopics(availableTopics, topicQuery)
   const showCustomTopicHint = topicQuery.trim().length > 0 && filteredTopics.length === 0
-
-  const completedSteps = useMemo(() => {
-    const steps = new Set<number>()
-    if (config.subject) steps.add(1)
-    if (config.topic.trim().length >= 2) steps.add(2)
-    if (config.difficulty) steps.add(3)
-    if (config.questionCount) steps.add(4)
-    return steps
-  }, [config])
-
-  const currentStep = !config.subject
-    ? 1
-    : config.topic.trim().length < 2
-      ? 2
-      : !config.difficulty
-        ? 3
-        : 4
 
   return (
     <main className="mx-auto w-full max-w-[90rem] flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
@@ -196,32 +165,13 @@ function SetupScreen({
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
         <section className="animate-rise">
-          {/* Step Progress Indicator */}
-          <div className="mb-8 flex items-center gap-2">
-            {[1, 2, 3, 4].map((step) => (
-              <StepGuideIndicator
-                key={step}
-                step={step}
-                active={currentStep === step}
-                completed={completedSteps.has(step)}
-              />
-            ))}
-            <span className="ml-2 text-xs text-muted-foreground">
-              Step {currentStep} of 4
-            </span>
-          </div>
-
           <div className="grid gap-8 sm:grid-cols-2">
-            {/* Step 1: Subject */}
             <Field>
-              <div className="flex items-center gap-3">
-                <StepGuideIndicator
-                  step={1}
-                  active={currentStep === 1}
-                  completed={completedSteps.has(1)}
-                />
+              <div>
+                <p className="mb-2 text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">
+                  Subject
+                </p>
                 <FieldLabel htmlFor="subject">Choose a subject</FieldLabel>
-                {currentStep === 1 && <HintTooltip text="Start here" />}
               </div>
               <Select
                 value={config.subject}
@@ -259,16 +209,12 @@ function SetupScreen({
               </FieldDescription>
             </Field>
 
-            {/* Step 2: Topic */}
             <Field>
-              <div className="flex items-center gap-3">
-                <StepGuideIndicator
-                  step={2}
-                  active={currentStep === 2}
-                  completed={completedSteps.has(2)}
-                />
+              <div>
+                <p className="mb-2 text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">
+                  Topic
+                </p>
                 <FieldLabel htmlFor="topic">Name the topic</FieldLabel>
-                {currentStep === 2 && <HintTooltip text="Pick or type your own" />}
               </div>
               <Combobox
                 id="topic"
@@ -303,7 +249,7 @@ function SetupScreen({
                         onConfigChange({ ...config, topic })
                       }}
                       className={cn(
-                        "rounded-full border px-2.5 py-1 text-xs transition-colors",
+                        "border px-2.5 py-1 text-xs transition-colors",
                         config.topic === topic
                           ? "border-foreground bg-foreground text-background"
                           : "border-border bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground",
@@ -322,14 +268,11 @@ function SetupScreen({
             </Field>
           </div>
 
-          {/* Step 3: Difficulty */}
           <div className="mt-8 border-t border-foreground/15 pt-8">
-            <div className="flex items-center gap-3">
-              <StepGuideIndicator
-                step={3}
-                active={currentStep === 3}
-                completed={completedSteps.has(3)}
-              />
+            <div>
+              <p className="mb-2 text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">
+                Difficulty
+              </p>
               <FieldLabel>Set the difficulty</FieldLabel>
             </div>
             <ToggleGroup
@@ -359,15 +302,12 @@ function SetupScreen({
             </ToggleGroup>
           </div>
 
-          {/* Step 4: Question Count */}
           <div className="mt-8 border-t border-foreground/15 pt-8">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <StepGuideIndicator
-                  step={4}
-                  active={currentStep === 4}
-                  completed={completedSteps.has(4)}
-                />
+              <div>
+                <p className="mb-2 text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">
+                  Length
+                </p>
                 <FieldLabel htmlFor="question-count">
                   Choose the length
                 </FieldLabel>
@@ -602,26 +542,34 @@ function QuizScreen({
   questionStartRef: React.RefObject<number>
 }) {
   const question = state.questions[state.currentIndex]
-  if (!question) return null
-
-  // Live elapsed time for the current question
-  const [elapsed, setElapsed] = useState(0)
+  const [timer, setTimer] = useState<{
+    questionId: string | null
+    seconds: number
+  }>({ questionId: null, seconds: 0 })
 
   useEffect(() => {
-    // Sync with any time already accumulated for this question (e.g. after going back)
-    const accumulated = state.timings[question.id] ?? 0
-    setElapsed(accumulated)
-    questionStartRef.current = Date.now()
-
+    if (!question) return
+    const questionId = question.id
+    const accumulated = state.timings[questionId] ?? 0
+    const startedAt = questionStartRef.current
     const interval = setInterval(() => {
-      setElapsed(accumulated + Math.floor((Date.now() - questionStartRef.current) / 1000))
+      setTimer({
+        questionId,
+        seconds:
+          accumulated + Math.floor((Date.now() - startedAt) / 1000),
+      })
     }, 1000)
 
     return () => clearInterval(interval)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question.id])
+  }, [question, questionStartRef, state.timings])
+
+  if (!question) return null
 
   const selectedAnswer = state.answers[question.id]
+  const elapsed =
+    timer.questionId === question.id
+      ? timer.seconds
+      : (state.timings[question.id] ?? 0)
   const progress = ((state.currentIndex + 1) / state.questions.length) * 100
   const isLast = state.currentIndex === state.questions.length - 1
 
@@ -925,6 +873,62 @@ function formatElapsed(seconds: number): string {
 export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
   const [config, setConfig] = useState<QuizConfig>(defaultConfig)
   const [state, setState] = useState<ExperienceState>({ screen: "setup" })
+  const queryClient = useQueryClient()
+  const saveSessionMutation = useMutation<
+    QuizSessionListItem,
+    Error,
+    SaveQuizSession,
+    {
+      previous: QuizSessionsResponse | undefined
+      optimisticId: string
+    }
+  >({
+    mutationKey: ["save-quiz-session"],
+    mutationFn: createQuizSession,
+    onMutate: async (session) => {
+      await queryClient.cancelQueries({ queryKey: quizSessionsQueryKey })
+      const previous = queryClient.getQueryData<QuizSessionsResponse>(
+        quizSessionsQueryKey,
+      )
+      const optimisticId = `pending-${Date.now()}`
+      const optimisticSession: QuizSessionListItem = {
+        id: optimisticId,
+        subject: session.config.subject,
+        topic: session.config.topic,
+        difficulty: session.config.difficulty,
+        score: session.score,
+        questionCount: session.questions.length,
+        source: session.source,
+        createdAt: new Date().toISOString(),
+      }
+
+      queryClient.setQueryData<QuizSessionsResponse>(
+        quizSessionsQueryKey,
+        (current) => withOptimisticSession(current, optimisticSession),
+      )
+
+      return { previous, optimisticId }
+    },
+    onError: (_error, _session, context) => {
+      queryClient.setQueryData(quizSessionsQueryKey, context?.previous)
+    },
+    onSuccess: (savedSession, _session, context) => {
+      queryClient.setQueryData<QuizSessionsResponse>(
+        quizSessionsQueryKey,
+        (current) => {
+          if (!current) return withOptimisticSession(undefined, savedSession)
+          return {
+            ...current,
+            sessions: current.sessions.map((item) =>
+              item.id === context.optimisticId ? savedSession : item,
+            ),
+          }
+        },
+      )
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: quizSessionsQueryKey }),
+  })
 
   // Tracks the timestamp when the current question was first shown (or returned to)
   const questionStartRef = useRef<number>(Date.now())
@@ -1015,22 +1019,18 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
     })
   }
 
-  async function saveSession(
+  function saveSession(
     completed: Extract<ExperienceState, { screen: "quiz" }>,
     finalTimings: Record<string, number>,
   ) {
-    await fetch("/api/sessions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        config: completed.config,
-        questions: completed.questions,
-        answers: completed.answers,
-        score: getScore(completed.questions, completed.answers),
-        source: completed.source,
-        timings: finalTimings,
-      }),
-    }).catch(() => null)
+    saveSessionMutation.mutate({
+      config: completed.config,
+      questions: completed.questions,
+      answers: completed.answers,
+      score: getScore(completed.questions, completed.answers),
+      source: completed.source,
+      timings: finalTimings,
+    })
   }
 
   function goNext() {
@@ -1059,7 +1059,7 @@ export function QuizExperience({ embedded = false }: { embedded?: boolean }) {
       timings: finalTimings,
       source: completed.source,
     })
-    void saveSession(completed, finalTimings)
+    saveSession(completed, finalTimings)
   }
 
   function endQuiz() {

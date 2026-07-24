@@ -12,6 +12,7 @@ import { aiQuizReviewSchema } from "@/lib/quiz-review"
 import { requireSession } from "@/lib/session"
 
 const answersSchema = z.record(z.string(), z.string())
+const timingsSchema = z.record(z.string(), z.number().int().min(0))
 
 type HistoryDetailPageProps = {
   params: Promise<{ sessionId: string }>
@@ -37,6 +38,7 @@ export default async function HistoryDetailPage({
       source: true,
       questions: true,
       answers: true,
+      timings: true,
       aiReview: true,
       createdAt: true,
     },
@@ -50,8 +52,13 @@ export default async function HistoryDetailPage({
     .array(quizQuestionSchema)
     .safeParse(quizSession.questions)
   const parsedAnswers = answersSchema.safeParse(quizSession.answers)
+  const parsedTimings = timingsSchema.safeParse(quizSession.timings ?? {})
 
-  if (!parsedQuestions.success || !parsedAnswers.success) {
+  if (
+    !parsedQuestions.success ||
+    !parsedAnswers.success ||
+    !parsedTimings.success
+  ) {
     notFound()
   }
 
@@ -138,6 +145,7 @@ export default async function HistoryDetailPage({
         performance={performance}
         questions={parsedQuestions.data}
         answers={parsedAnswers.data}
+        timings={parsedTimings.data}
         initialReview={initialReview.success ? initialReview.data : null}
       />
     </main>

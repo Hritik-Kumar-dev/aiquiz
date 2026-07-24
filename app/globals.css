@@ -242,7 +242,7 @@
   /* Reset page */
   @page {
     size: A4;
-    margin: 16mm 18mm;
+    margin: 14mm 16mm 16mm;
   }
 
   * {
@@ -253,36 +253,86 @@
 
   /* ── Typography base ── */
   #keen-study-sheet {
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
     font-size: 10pt;
     line-height: 1.6;
-    color: #1a1a14;
-    background: #fff;
+    color: #171912;
+    background:
+      linear-gradient(90deg, #d8ff78 0 5pt, transparent 5pt) no-repeat,
+      #f7f7f1;
     width: 100%;
+    padding-left: 13pt;
+    isolation: isolate;
+  }
+
+  #keen-study-sheet > *:not(.sheet-watermark) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .sheet-watermark {
+    position: fixed;
+    inset: 38% auto auto 2%;
+    z-index: 0;
+    transform: rotate(-24deg);
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
+    font-size: 112pt;
+    font-weight: 800;
+    letter-spacing: -0.08em;
+    color: rgba(23, 25, 18, 0.035);
+    pointer-events: none;
+  }
+
+  .sheet-corner-mark {
+    position: fixed;
+    right: -16mm;
+    top: -14mm;
+    display: grid;
+    width: 15mm;
+    height: 15mm;
+    place-items: center;
+    background: #d8ff78;
+    color: #171912;
+    font-size: 10pt;
+    font-weight: 800;
   }
 
   /* ── Cover / header ── */
   .sheet-header {
-    border-bottom: 2px solid #1a1a14;
-    padding-bottom: 12pt;
-    margin-bottom: 18pt;
+    border-top: 7pt solid #171912;
+    border-bottom: 1px solid #171912;
+    padding: 11pt 0 14pt;
+    margin-bottom: 22pt;
+  }
+
+  .sheet-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12pt;
   }
 
   .sheet-brand {
-    font-family: system-ui, sans-serif;
-    font-size: 7.5pt;
-    font-weight: 600;
-    letter-spacing: 0.12em;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
+    font-size: 7pt;
+    font-weight: 800;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #666;
-    margin-bottom: 6pt;
+    color: #171912;
+  }
+
+  .sheet-document-id {
+    font-size: 6.5pt;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #686a61;
   }
 
   .sheet-meta {
-    font-family: system-ui, sans-serif;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
     font-size: 8pt;
-    color: #666;
-    margin-bottom: 8pt;
+    color: #686a61;
+    margin: 15pt 0 7pt;
   }
 
   .sheet-sep {
@@ -290,12 +340,13 @@
   }
 
   .sheet-title {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 22pt;
-    font-weight: 700;
-    line-height: 1.15;
-    color: #1a1a14;
-    margin: 0 0 14pt;
+    font-family: var(--font-newsreader), Georgia, serif;
+    font-size: 27pt;
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    color: #171912;
+    margin: 0 0 17pt;
   }
 
   .sheet-score-row {
@@ -307,13 +358,13 @@
   .sheet-pill {
     display: flex;
     flex-direction: column;
-    border: 1px solid #ccc;
-    padding: 5pt 10pt;
-    min-width: 60pt;
+    border-top: 1px solid #171912;
+    padding: 5pt 12pt 4pt 0;
+    min-width: 63pt;
   }
 
   .sheet-pill-label {
-    font-family: system-ui, sans-serif;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
     font-size: 7pt;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -322,10 +373,10 @@
   }
 
   .sheet-pill-value {
-    font-family: Georgia, serif;
+    font-family: var(--font-newsreader), Georgia, serif;
     font-size: 13pt;
     font-weight: 700;
-    color: #1a1a14;
+    color: #171912;
     line-height: 1.2;
   }
 
@@ -335,19 +386,19 @@
   }
 
   .sheet-section-title {
-    font-family: system-ui, sans-serif;
-    font-size: 8pt;
-    font-weight: 700;
-    letter-spacing: 0.1em;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
+    font-size: 7pt;
+    font-weight: 800;
+    letter-spacing: 0.15em;
     text-transform: uppercase;
-    color: #888;
-    border-bottom: 1px solid #ddd;
-    padding-bottom: 4pt;
-    margin-bottom: 10pt;
+    color: #171912;
+    border-bottom: 1px solid #171912;
+    padding-bottom: 5pt;
+    margin-bottom: 12pt;
   }
 
   .sheet-label {
-    font-family: system-ui, sans-serif;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
     font-size: 7.5pt;
     font-weight: 700;
     text-transform: uppercase;
@@ -382,9 +433,10 @@
   /* ── Individual question ── */
   .sheet-question {
     break-inside: avoid;
-    border-top: 1px solid #ddd;
-    padding-top: 12pt;
-    margin-bottom: 14pt;
+    border-top: 2px solid #171912;
+    background: rgba(255, 255, 255, 0.72);
+    padding: 12pt 10pt 10pt;
+    margin-bottom: 16pt;
   }
 
   .sheet-q-header {
@@ -395,7 +447,7 @@
   }
 
   .sheet-q-num {
-    font-family: system-ui, sans-serif;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
     font-size: 8pt;
     color: #aaa;
     font-variant-numeric: tabular-nums;
@@ -403,7 +455,7 @@
   }
 
   .sheet-badge {
-    font-family: system-ui, sans-serif;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
     font-size: 7pt;
     font-weight: 700;
     text-transform: uppercase;
@@ -430,14 +482,22 @@
   }
 
   .sheet-concept {
-    font-family: system-ui, sans-serif;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
     font-size: 8pt;
     color: #888;
   }
 
+  .sheet-question-time {
+    margin-left: auto;
+    font-size: 7.5pt;
+    font-variant-numeric: tabular-nums;
+    color: #686a61;
+  }
+
   .sheet-prompt {
-    font-size: 12pt;
-    font-weight: 700;
+    font-family: var(--font-newsreader), Georgia, serif;
+    font-size: 13pt;
+    font-weight: 600;
     line-height: 1.35;
     color: #1a1a14;
     margin-bottom: 10pt;
@@ -469,7 +529,7 @@
   }
 
   .sheet-option-id {
-    font-family: system-ui, sans-serif;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
     font-size: 8pt;
     font-weight: 700;
     color: #555;
@@ -480,7 +540,7 @@
   }
 
   .sheet-option-tag {
-    font-family: system-ui, sans-serif;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
     font-size: 7pt;
     color: #888;
     white-space: nowrap;
@@ -496,8 +556,8 @@
 
   /* ── AI per-question entry ── */
   .sheet-ai-entry {
-    background: #fafaf8;
-    border-left: 3px solid #a8cc6a;
+    background: #f0f5df;
+    border-left: 3px solid #9acb37;
     padding: 8pt 10pt;
     font-size: 9.5pt;
     line-height: 1.65;
@@ -524,11 +584,15 @@
 
   /* ── Footer ── */
   .sheet-footer {
-    font-family: system-ui, sans-serif;
+    display: flex;
+    justify-content: space-between;
+    gap: 12pt;
+    font-family: var(--font-instrument-sans), Arial, sans-serif;
     font-size: 7.5pt;
-    color: #aaa;
-    text-align: center;
-    border-top: 1px solid #ddd;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #686a61;
+    border-top: 1px solid #171912;
     padding-top: 8pt;
     margin-top: 20pt;
   }

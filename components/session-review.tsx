@@ -1,9 +1,11 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { useMutation } from "@tanstack/react-query"
 import {
   CheckIcon,
   CircleAlertIcon,
+  Clock3Icon,
   SparklesIcon,
   XIcon,
 } from "lucide-react"
@@ -32,6 +34,7 @@ type SessionReviewProps = {
   performance: QuizPerformance
   questions: readonly QuizQuestion[]
   answers: Readonly<Record<string, string>>
+  timings: Readonly<Record<string, number>>
   initialReview: AiQuizReview | null
 }
 
@@ -44,11 +47,35 @@ export function SessionReview({
   performance,
   questions,
   answers,
+  timings,
   initialReview,
 }: SessionReviewProps) {
   const [review, setReview] = useState<AiQuizReview | null>(initialReview)
-  const [isGenerating, setIsGenerating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const reviewMutation = useMutation({
+    mutationKey: ["quiz-review", sessionId],
+    mutationFn: async () => {
+      const response = await fetch(`/api/sessions/${sessionId}/review`, {
+        method: "POST",
+      })
+      const body: unknown = await response.json().catch(() => null)
+      const parsed = reviewResponseSchema.safeParse(body)
+
+      if (response.ok && parsed.success) return parsed.data.review
+
+      const message =
+        typeof body === "object" &&
+        body !== null &&
+        "error" in body &&
+        typeof body.error === "object" &&
+        body.error !== null &&
+        "message" in body.error &&
+        typeof body.error.message === "string"
+          ? body.error.message
+          : "The AI review could not be generated. Your saved answers remain available."
+      throw new Error(message)
+    },
+    onSuccess: (generatedReview) => setReview(generatedReview),
+  })
 
   const reviewByQuestionId = useMemo(
     () =>
@@ -60,42 +87,6 @@ export function SessionReview({
       ),
     [review],
   )
-
-  async function generateReview() {
-    setIsGenerating(true)
-    setError(null)
-
-    try {
-      const response = await fetch(`/api/sessions/${sessionId}/review`, {
-        method: "POST",
-      })
-      const body: unknown = await response.json().catch(() => null)
-      const parsed = reviewResponseSchema.safeParse(body)
-
-      if (!response.ok || !parsed.success) {
-        const message =
-          typeof body === "object" &&
-          body !== null &&
-          "error" in body &&
-          typeof body.error === "object" &&
-          body.error !== null &&
-          "message" in body.error &&
-          typeof body.error.message === "string"
-            ? body.error.message
-            : "The AI review could not be generated. Your saved answers remain available."
-        setError(message)
-        return
-      }
-
-      setReview(parsed.data.review)
-    } catch {
-      setError(
-        "The AI review request could not reach the server. Your saved answers remain available; try again shortly.",
-      )
-    } finally {
-      setIsGenerating(false)
-    }
-  }
 
   return (
     <section className="mt-14 border-t border-foreground/15 pt-12">
@@ -121,31 +112,34 @@ export function SessionReview({
             performance={performance}
             questions={questions}
             answers={answers}
+            timings={timings}
             review={review}
           />
           {!review && (
             <Button
               size="lg"
-              onClick={generateReview}
-              disabled={isGenerating}
+              onClick={() => reviewMutation.mutate()}
+              disabled={reviewMutation.isPending}
               className="w-fit"
             >
-              {isGenerating ? (
+              {reviewMutation.isPending ? (
                 <Spinner data-icon="inline-start" />
               ) : (
                 <SparklesIcon data-icon="inline-start" />
               )}
-              {isGenerating ? "Analysing answers" : "Generate AI analysis"}
+              {reviewMutation.isPending
+                ? "Analysing answers"
+                : "Generate AI analysis"}
             </Button>
           )}
         </div>
       </div>
 
-      {error && (
+      {reviewMutation.error && (
         <Alert variant="destructive" className="mt-6">
           <CircleAlertIcon aria-hidden="true" />
           <AlertTitle>AI analysis unavailable</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{reviewMutation.error.message}</AlertDescription>
         </Alert>
       )}
 
@@ -204,6 +198,10 @@ export function SessionReview({
                   </span>
                   <span className="text-sm text-muted-foreground">
                     {question.concept}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+                    <Clock3Icon className="size-3.5" aria-hidden="true" />
+                    {formatQuestionTime(timings[question.id])}
                   </span>
                 </div>
 
@@ -308,4 +306,12 @@ function ReviewList({ title, items }: { title: string; items: string[] }) {
       )}
     </div>
   )
+}
+
+function formatQuestionTime(seconds: number | undefined): string {
+  if (seconds === undefined) return "Not recorded"
+  if (seconds < 60) return `${seconds}s`
+  const minutes = Math.floor(seconds / 60)
+  const remainder = seconds % 60
+  return `${minutes}m ${remainder}s`
 }

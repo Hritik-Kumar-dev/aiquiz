@@ -1,18 +1,13 @@
 import Link from "next/link"
-import { ArrowRightIcon, HistoryIcon, PlusIcon, TrophyIcon } from "lucide-react"
+import { ArrowRightIcon, PlusIcon, TrophyIcon } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
 import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
+  DashboardMetrics,
+  SessionTable,
+} from "@/components/session-table"
+import { Button } from "@/components/ui/button"
 import { requirePrismaClient } from "@/lib/prisma"
 import { requireSession } from "@/lib/session"
-import { cn } from "@/lib/utils"
 
 export default async function DashboardPage() {
   const session = await requireSession()
@@ -35,6 +30,7 @@ export default async function DashboardPage() {
         score: true,
         questionCount: true,
         difficulty: true,
+        source: true,
         createdAt: true,
       },
     }),
@@ -45,15 +41,24 @@ export default async function DashboardPage() {
     }),
   ])
 
-  const totalQuestions = summary._sum.questionCount ?? 0
-  const totalCorrect = summary._sum.score ?? 0
-  const averageScore =
-    totalQuestions === 0 ? 0 : Math.round((totalCorrect / totalQuestions) * 100)
   const firstName = session.user.name.split(/\s+/).filter(Boolean)[0] ?? "there"
+  const initialData = {
+    sessions: recentSessions.map((quiz) => ({
+      ...quiz,
+      source: quiz.source === "gemini" ? ("gemini" as const) : ("demo" as const),
+      createdAt: quiz.createdAt.toISOString(),
+    })),
+    summary: {
+      sessionCount: summary._count.id,
+      totalCorrect: summary._sum.score ?? 0,
+      totalQuestions: summary._sum.questionCount ?? 0,
+    },
+  }
 
   // Compute leaderboard rank (same logic as leaderboard page, min 3 sessions)
   const byUser = new Map<string, { score: number; questions: number; count: number }>()
-  for (const s of allSessions as Array<{ userId: string; score: number; questionCount: number }>) {
+  for (const s of allSessions) {
+    if (!s.userId) continue
     const existing = byUser.get(s.userId)
     if (existing) {
       existing.score += s.score
@@ -98,24 +103,7 @@ export default async function DashboardPage() {
         </Button>
       </section>
 
-      <dl className="grid border-b border-foreground/15 sm:grid-cols-3">
-        <Metric
-          label="Quizzes completed"
-          value={`${summary._count.id}`}
-          note="All time"
-        />
-        <Metric
-          label="Average mastery"
-          value={`${averageScore}%`}
-          note="Across every answer"
-          bordered
-        />
-        <Metric
-          label="Questions answered"
-          value={`${totalQuestions}`}
-          note={`${totalCorrect} correct`}
-        />
-      </dl>
+      <DashboardMetrics initialData={initialData} />
 
       <section className="grid gap-12 pt-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
         <div>
@@ -137,59 +125,9 @@ export default async function DashboardPage() {
             </Link>
           </div>
 
-          {recentSessions.length === 0 ? (
-            <Empty className="mt-8 min-h-72 border border-dashed border-foreground/20 bg-transparent">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <HistoryIcon />
-                </EmptyMedia>
-                <EmptyTitle>No sessions yet</EmptyTitle>
-                <EmptyDescription>
-                  Complete a quiz and your result will appear here.
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button render={<Link href="/dashboard/quiz" />}>
-                  Create your first quiz
-                </Button>
-              </EmptyContent>
-            </Empty>
-          ) : (
-            <div className="mt-8 border-t border-foreground/15">
-              {recentSessions.map((quiz) => {
-                const percentage = Math.round(
-                  (quiz.score / quiz.questionCount) * 100,
-                )
-
-                return (
-                  <Link
-                    key={quiz.id}
-                    href={`/dashboard/history/${quiz.id}`}
-                    className="group grid gap-4 border-b border-foreground/15 px-3 py-5 transition-[background-color] hover:bg-muted/45 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-base font-semibold">
-                        {quiz.topic}
-                      </p>
-                      <p className="mt-1.5 text-sm text-muted-foreground">
-                        {quiz.subject} · {quiz.difficulty} ·{" "}
-                        {formatDate(quiz.createdAt)}
-                      </p>
-                    </div>
-                    <div className="flex items-baseline gap-2 sm:text-right">
-                      <span className="font-heading text-3xl font-medium tracking-[-0.04em] tabular-nums">
-                        {percentage}
-                      </span>
-                      <span className="text-sm text-muted-foreground">%</span>
-                      <span className="ml-2 text-xs text-muted-foreground tabular-nums">
-                        {quiz.score}/{quiz.questionCount}
-                      </span>
-                    </div>
-                  </Link>
-                )
-              })}
-            </div>
-          )}
+          <div className="mt-8">
+            <SessionTable initialData={initialData} mode="recent" />
+          </div>
         </div>
 
         <aside className="h-fit bg-secondary p-7 sm:p-8">
@@ -233,40 +171,4 @@ export default async function DashboardPage() {
       </section>
     </main>
   )
-}
-
-function Metric({
-  label,
-  value,
-  note,
-  bordered = false,
-}: {
-  label: string
-  value: string
-  note: string
-  bordered?: boolean
-}) {
-  return (
-    <div
-      className={cn(
-        "py-7 sm:px-7 sm:py-8",
-        bordered && "border-y border-foreground/15 sm:border-x sm:border-y-0",
-      )}
-    >
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-3 flex items-baseline justify-between gap-4">
-        <span className="font-heading text-4xl font-medium tracking-[-0.04em] tabular-nums sm:text-5xl">
-          {value}
-        </span>
-        <span className="text-xs text-muted-foreground">{note}</span>
-      </dd>
-    </div>
-  )
-}
-
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("en", {
-    month: "short",
-    day: "numeric",
-  }).format(date)
 }

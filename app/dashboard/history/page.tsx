@@ -1,24 +1,8 @@
 import Link from "next/link"
-import { ArrowRightIcon, HistoryIcon, PlusIcon } from "lucide-react"
+import { PlusIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { SessionTable } from "@/components/session-table"
 import { requirePrismaClient } from "@/lib/prisma"
 import { requireSession } from "@/lib/session"
 
@@ -40,6 +24,23 @@ export default async function HistoryPage() {
       createdAt: true,
     },
   })
+  const summary = await prisma.quizSession.aggregate({
+    where: { userId: session.user.id },
+    _count: { id: true },
+    _sum: { score: true, questionCount: true },
+  })
+  const initialData = {
+    sessions: sessions.map((quiz) => ({
+      ...quiz,
+      source: quiz.source === "gemini" ? ("gemini" as const) : ("demo" as const),
+      createdAt: quiz.createdAt.toISOString(),
+    })),
+    summary: {
+      sessionCount: summary._count.id,
+      totalCorrect: summary._sum.score ?? 0,
+      totalQuestions: summary._sum.questionCount ?? 0,
+    },
+  }
 
   return (
     <main className="mx-auto w-full max-w-[90rem] px-5 py-10 sm:px-8 lg:px-12 lg:py-14">
@@ -66,89 +67,12 @@ export default async function HistoryPage() {
           <div className="mb-5 flex items-baseline justify-between gap-4">
             <h2 className="text-lg font-semibold">Completed sessions</h2>
             <p className="text-sm text-muted-foreground">
-              Latest {Math.min(sessions.length, 50)}
+              Most recent first
             </p>
           </div>
-          <div className="surface-shadow bg-card px-1 sm:px-4">
-            {sessions.length === 0 ? (
-              <Empty className="min-h-80 bg-transparent">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <HistoryIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>No quiz history yet</EmptyTitle>
-                  <EmptyDescription>
-                    Finish a quiz and its score will be saved here.
-                  </EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button render={<Link href="/dashboard/quiz" />}>
-                    Start your first quiz
-                  </Button>
-                </EmptyContent>
-              </Empty>
-            ) : (
-              <Table className="tabular-nums">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Topic</TableHead>
-                    <TableHead>Subject</TableHead>
-                    <TableHead>Difficulty</TableHead>
-                    <TableHead>Source</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead className="text-right">Score</TableHead>
-                    <TableHead className="text-right">
-                      <span className="sr-only">Review</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sessions.map((quiz) => (
-                    <TableRow key={quiz.id} className="h-16">
-                      <TableCell className="max-w-72 truncate font-semibold">
-                        {quiz.topic}
-                      </TableCell>
-                      <TableCell>{quiz.subject}</TableCell>
-                      <TableCell>{quiz.difficulty}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">
-                          {quiz.source === "gemini" ? "Gemini" : "Demo"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {formatFullDate(quiz.createdAt)}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {quiz.score}/{quiz.questionCount}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          render={
-                            <Link href={`/dashboard/history/${quiz.id}`} />
-                          }
-                        >
-                          Review
-                          <ArrowRightIcon data-icon="inline-end" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </div>
+          <SessionTable initialData={initialData} mode="history" />
         </section>
       </div>
     </main>
   )
-}
-
-function formatFullDate(date: Date): string {
-  return new Intl.DateTimeFormat("en", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(date)
 }
